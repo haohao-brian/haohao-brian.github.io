@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>量表設計前須拍板的六道決策關卡與 NO 後續分支</title>
+<style>
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#0F2744;--steel:#1E4E79;--accent:#8B1E3F;--ink:#1E293B;--ink2:#334155;--muted:#64748B;--rule:#CBD5E1;--hair:#E2E8F0;--paper:#FAFBFD;
+--yes:#0F766E;--yesbg:#ECFDF5;--yesline:#5EEAD4;--no:#9F1239;--nobg:#FFF1F2;--noline:#FDA4AF;--violet:#5B21B6;--violetbg:#F5F3FF;--violetline:#C4B5FD;
+--shadow:0 1px 2px rgba(15,39,68,.06),0 6px 18px rgba(15,39,68,.05)}
+html{scroll-behavior:smooth}
+body{background:#F6F8FB;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;line-height:1.5;font-size:16px}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1440px;margin:0 auto;padding:0 24px 56px}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--hair)}
+.topbar-in{max-width:1440px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;margin-right:auto;min-width:0}
+.brand .k{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--accent)}
+.brand .t{font-size:16px;font-weight:700;color:var(--navy)}
+.seg{display:inline-flex;background:#EEF2F7;border:1px solid var(--hair);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink2);font-weight:600;font-size:14px;padding:7px 13px;border-radius:8px}
+.seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(15,39,68,.14)}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:26px 0 14px;border-bottom:2.5px solid var(--navy);margin-bottom:16px}
+.kicker{font-size:13.5px;font-weight:700;letter-spacing:.1em;color:var(--accent);margin-bottom:6px}
+h1.title{font-size:28px;line-height:1.25;font-weight:700;color:var(--navy)}
+.badge{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent);white-space:nowrap;padding-bottom:5px}
+.tiers{background:#fff;border:1.5px solid var(--rule);border-top:3px solid var(--steel);border-radius:0 0 10px 10px;margin-bottom:16px;box-shadow:var(--shadow)}
+.tiers-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border:0;padding:11px 20px;text-align:left}
+.tiers-head{font-size:13.5px;font-weight:700;letter-spacing:.08em;color:var(--steel)}
+.tiers-hint{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap;flex:0 0 auto}
+.tiers-grid{display:grid;grid-template-columns:repeat(3,1fr);padding:4px 4px 14px}
+.tiers.collapsed .tiers-grid{padding:2px 4px 10px}
+.tier{padding:8px 18px;border:1.5px solid transparent;background:transparent;text-align:left;border-radius:8px}
+.tier+.tier{border-left:1px solid var(--hair);border-radius:0}
+.tier:hover{background:#F1F5FA}
+.tier.sel{background:#F1F5FA;border-color:var(--steel)}
+.tier-tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin-bottom:3px}
+.tier-tag.t2{color:var(--steel)} .tier-tag.t3{color:var(--accent)}
+.tier-name{font-size:16.5px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.tier-name.t2{color:var(--steel)} .tier-name.t3{color:var(--accent)}
+.tier-desc{font-size:15px;line-height:1.5;color:var(--ink2)}
+.tiers.collapsed .tier-desc{display:none}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .spacer{flex:1}
+.progress{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--navy)}
+.bar{width:160px;height:8px;background:#E2E8F0;border-radius:999px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--yes);width:0;transition:width .3s}
+.nodecount{font-size:13px;color:var(--muted);font-weight:600}
+.btn{border:1.5px solid var(--rule);background:#fff;color:var(--navy);font-weight:600;font-size:14px;padding:7px 12px;border-radius:8px}
+.btn:hover{border-color:var(--steel);background:#F1F5FA}
+.btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.primary:disabled{background:#E2E8F0;border-color:#E2E8F0;color:var(--yes);cursor:default}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.inspector{position:sticky;top:70px;background:#fff;border:1.5px solid var(--rule);border-top:3px solid var(--navy);border-radius:0 0 12px 12px;padding:16px 18px;box-shadow:var(--shadow);max-height:calc(100vh - 86px);overflow:auto}
+.insp-head{margin-bottom:8px}
+.insp-title{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.insp-h{font-size:16px;font-weight:800;color:var(--navy);margin:6px 0 10px;line-height:1.4}
+.ib{margin-top:10px;padding-top:8px;border-top:1px dashed var(--hair)}
+.ib-l{font-size:12.5px;font-weight:800;letter-spacing:.05em;color:var(--steel);margin-bottom:3px}
+.ib-t{font-size:14.5px;line-height:1.55;color:var(--ink2)}
+.ib-t.lead{margin-top:8px;font-weight:600}
+.insp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tree{display:flex;flex-direction:column}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;align-items:start}
+.grow.locked .gate{border-style:dashed}
+.node{background:#fff;border:1.5px solid var(--rule);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow);cursor:pointer;transition:box-shadow .2s,border-color .2s,opacity .2s;min-width:0}
+.node:focus-visible{outline:3px solid rgba(30,78,121,.35)}
+.node.selected{box-shadow:0 0 0 3px rgba(30,78,121,.28),var(--shadow)}
+.gate{border-color:var(--navy);border-left:5px solid var(--navy)}
+.gate.current{box-shadow:0 0 0 4px rgba(30,78,121,.14),var(--shadow)}
+.gate.passed{border-color:var(--yes);border-left-color:var(--yes)}
+.gate.pivoted,.gate.stopped{border-color:var(--no);border-left-color:var(--no)}
+.node-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.badge-id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:800;letter-spacing:.04em;color:#fff;background:var(--navy);padding:2px 8px;border-radius:6px;white-space:nowrap}
+.badge-id.no{background:var(--no)}
+.badge-id.br{background:var(--accent)}
+.badge-id.l3{background:var(--violet)}
+.badge-id.final{background:var(--yes)}
+.state{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#F1F5F9;color:var(--ink2);border:1px solid var(--hair)}
+.state.current{background:var(--navy);color:#fff;border-color:var(--navy)}
+.state.passed{background:var(--yesbg);color:var(--yes);border-color:var(--yesline)}
+.state.pivoted,.state.stopped{background:var(--nobg);color:var(--no);border-color:var(--noline)}
+.node-kicker{font-size:13.5px;font-weight:800;letter-spacing:.04em;color:var(--steel);margin-bottom:6px}
+.node-q{font-size:15.5px;line-height:1.55;font-weight:700;color:var(--navy);background:#F1F5FA;border-left:4px solid var(--navy);padding:8px 10px;border-radius:0 6px 6px 0}
+.node-q.small{font-size:14.5px;font-weight:600}
+.answers{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.ans{min-width:84px;border-radius:8px;border:2px solid;font-weight:800;font-size:14.5px;padding:7px 14px;background:#fff;letter-spacing:.03em}
+.ans.yes{border-color:var(--yes);color:var(--yes)}
+.ans.yes:hover{background:var(--yesbg)}
+.ans.yes.on{background:var(--yes);color:#fff}
+.ans.no{border-color:var(--no);color:var(--no)}
+.ans.no:hover{background:var(--nobg)}
+.ans.no.on{background:var(--no);color:#fff}
+.ans:disabled,.pick:disabled{opacity:.45;cursor:not-allowed}
+.yes-note{margin-top:8px;font-size:13.5px;font-weight:700;color:var(--yes)}
+.copy{border:1px solid var(--rule);background:#fff;color:var(--steel);font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;white-space:nowrap}
+.copy:hover{border-color:var(--steel)}
+.copy.done{color:var(--yes);border-color:var(--yesline);background:var(--yesbg)}
+.copy.small{margin-left:auto}
+.noside{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;padding-top:0}
+.noside.ghost{opacity:.55}
+.hconn{position:relative;height:44px;display:flex;align-items:center;justify-content:center}
+.hconn::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;background:var(--rule);transform:translateY(-50%)}
+.hconn.active::before{background:var(--no)}
+.pill-no{position:relative;z-index:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:12px;color:#fff;background:#94A3B8;padding:2px 8px;border-radius:999px}
+.pill-no.active{background:var(--no)}
+.no-stack{display:flex;flex-direction:column;min-width:0}
+.sub{border-color:var(--noline);border-left:5px solid var(--accent)}
+.sub.preview{background:var(--paper)}
+.sub.active{border-color:var(--accent);background:#fff}
+.sub-kicker{font-size:13.5px;font-weight:800;color:var(--accent)}
+.mini-label{font-size:12px;font-weight:800;letter-spacing:.05em;color:var(--muted);margin:2px 0 4px}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;padding-top:0}
+.branch-col{display:flex;flex-direction:column;align-items:stretch;min-width:0;transition:opacity .2s}
+.branch-col.dim{opacity:.6}
+.branch-col.hidden{display:none}
+.vconn{width:3px;height:18px;background:var(--rule);margin:0 auto;position:relative}
+.vconn.active{background:var(--no)}
+.branch{border-color:var(--noline)}
+.branch.active{border-color:var(--accent);background:var(--nobg);box-shadow:0 0 0 3px rgba(159,18,57,.14),var(--shadow)}
+.branch-title{font-size:14.5px;font-weight:800;color:var(--navy);line-height:1.4}
+.branch-desc{font-size:13.5px;color:var(--ink2);line-height:1.5;margin-top:4px}
+.pick{margin-top:8px;border:1.5px solid var(--accent);background:#fff;color:var(--accent);font-weight:700;font-size:13px;padding:5px 10px;border-radius:7px;text-align:left}
+.pick.on{background:var(--accent);color:#fff}
+.l3{border-color:var(--violetline);border-left:4px solid var(--violet)}
+.l3.active{background:var(--violetbg)}
+.l3-impact{font-size:13px;color:var(--ink2);margin-top:6px;line-height:1.5}
+.cont-row{display:flex;justify-content:flex-end;margin-top:10px}
+.branches.compact{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip-branch{border:1.5px solid var(--noline);background:#fff;color:var(--ink2);font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;text-align:left}
+.chip-branch.on{background:var(--nobg);border-color:var(--accent);color:var(--accent)}
+.down{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;padding:4px 0}
+.down .vline{display:block;width:3px;height:34px;background:var(--rule);margin-left:40px;position:relative}
+.down .vline::after{content:"";position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);border-top:9px solid var(--rule);border-left:6px solid transparent;border-right:6px solid transparent}
+.down.active .vline{background:var(--yes)}
+.down.active .vline::after{border-top-color:var(--yes)}
+.down{position:relative}
+.down-label{position:absolute;left:56px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:var(--muted);background:#fff;border:1.5px solid var(--rule);border-radius:999px;padding:3px 11px;max-width:calc(50% - 70px)}
+.down-label.active{color:var(--yes);background:var(--yesbg);border-color:var(--yesline)}
+.final{border-color:var(--yesline);border-left:5px solid var(--yes)}
+.final.active{background:var(--yesbg)}
+.bl{padding-left:20px;margin-top:4px}
+.bl li{font-size:14px;line-height:1.55;color:var(--ink2);margin:2px 0}
+.qbox{background:#F1F5FA;border-left:4px solid var(--navy);border-radius:0 8px 8px 0;padding:10px 12px;margin-top:6px}
+.q-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.q-label{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:var(--navy)}
+.question{font-size:17px;line-height:1.6;font-weight:700;color:var(--navy)}
+.live{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+.crumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.crumb-label{font-size:13px;font-weight:700;color:var(--muted);margin-right:4px}
+.crumb{border:1.5px solid var(--rule);background:#fff;border-radius:999px;padding:5px 11px;font-weight:700;font-size:13.5px;color:var(--ink2);display:inline-flex;gap:6px;align-items:center}
+.crumb.cur{border-color:var(--navy);color:#fff;background:var(--navy)}
+.crumb:disabled{opacity:.45;cursor:not-allowed}
+.crumb .a{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;padding:1px 6px;border-radius:999px}
+.crumb .a.yes{background:var(--yesbg);color:var(--yes)} .crumb .a.no{background:var(--nobg);color:var(--no)}
+.crumb-sep{color:var(--muted)}
+.live-card{background:#fff;border:1.5px solid var(--navy);border-left:6px solid var(--navy);border-radius:12px;padding:20px 22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.live-card .question{font-size:21px}
+.gate-kicker-live{font-size:14px;font-weight:800;color:var(--steel);letter-spacing:.04em}
+.live-step{margin-left:auto;font-size:13px;font-weight:700;color:var(--muted)}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big .ans{font-size:20px;padding:16px;border-radius:12px}
+.big .ans small{display:block;font-size:13px;font-weight:600;letter-spacing:0;margin-top:3px;opacity:.85}
+.next-card{border-radius:10px;padding:14px 16px;border:1.5px solid var(--rule);background:var(--paper)}
+.next-card.yes{border-color:var(--yesline);background:var(--yesbg);border-left:5px solid var(--yes)}
+.nk{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.next-card.yes .nk{color:var(--yes)}
+.nt{font-size:16px;font-weight:800;color:var(--navy)}
+.next-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.live-sub{border:1.5px solid var(--noline);border-left:5px solid var(--accent);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.branch-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.branch-btn{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;border:1.5px solid var(--noline);background:#fff;border-radius:10px;padding:10px 12px}
+.branch-btn.on{border-color:var(--accent);background:var(--nobg);box-shadow:0 0 0 3px rgba(159,18,57,.14)}
+.live-l3{border:1.5px solid var(--violetline);border-left:5px solid var(--violet);border-radius:10px;padding:12px 14px;background:#fff}
+.live-nav{display:flex;gap:8px;flex-wrap:wrap}
+.summary{background:#fff;border:1.5px solid var(--rule);border-top:3px solid var(--navy);border-radius:0 0 12px 12px;padding:16px 18px;box-shadow:var(--shadow);position:sticky;top:70px}
+.sum-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sum-title{font-size:16px;font-weight:800;color:var(--navy)}
+.sum-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.sum-item{border-left:3px solid var(--hair);padding-left:10px}
+.sum-item.yes{border-left-color:var(--yes)} .sum-item.no{border-left-color:var(--no)}
+.sum-g{font-size:13.5px;font-weight:800;color:var(--steel);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sum-a{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:#F1F5F9;color:var(--muted)}
+.sum-a.yes{background:var(--yesbg);color:var(--yes)} .sum-a.no{background:var(--nobg);color:var(--no)}
+.sum-o{font-size:13.5px;font-weight:600;color:var(--ink);margin-top:3px}
+.sum-sub{font-size:13px;color:var(--ink2);margin-top:2px}
+.sum-status{margin-top:12px;padding-top:10px;border-top:1px dashed var(--rule);font-size:14px;font-weight:700;color:var(--navy)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--navy);color:#fff;font-weight:600;font-size:14px;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:all .25s;z-index:100}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{margin-top:28px;font-size:13px;color:var(--muted);text-align:center}
+[hidden]{display:none !important}
+@media (max-width:1100px){
+  .layout{grid-template-columns:1fr}
+  .inspector{position:static;max-height:none}
+  .grow{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+}
+@media (max-width:900px){
+  .live{grid-template-columns:1fr}
+  .summary{position:static}
+  .grow{grid-template-columns:1fr}
+  .noside{grid-template-columns:1fr;margin-top:6px}
+  .hconn{height:30px;width:40px;margin-left:24px}
+  .hconn::before{left:50%;right:auto;top:0;bottom:0;width:3px;height:auto;transform:translateX(-50%)}
+  .down{grid-template-columns:1fr}
+  .down-label{max-width:calc(100% - 70px);white-space:normal}
+  .tiers-grid{grid-template-columns:1fr}
+  .tier+.tier{border-left:0;border-top:1px solid var(--hair)}
+}
+@media (max-width:560px){
+  .wrap{padding:0 12px 40px}
+  .topbar-in{padding:8px 12px}
+  h1.title{font-size:22px}
+  .page-head{flex-direction:column;align-items:flex-start;gap:4px}
+  .branches,.branch-pick{grid-template-columns:1fr}
+  .live-card{padding:14px}
+  .live-card .question{font-size:18px}
+  .bar{width:100px}
+}
+@media print{.topbar,.toolbar,.answers,.copy,.live-nav{display:none !important} body{background:#fff}}
+
+
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <div class="brand"><span class="k" id="brandK"></span><span class="t" id="brandT"></span></div>
+  <div class="seg" role="tablist"><button role="tab" id="modeTree" data-mode="tree"></button><button role="tab" id="modeLive" data-mode="live"></button></div>
+  <div class="seg"><button data-lang="zh" id="langZh">繁體中文</button><button data-lang="en" id="langEn">English</button></div>
+</div></div>
+<main class="wrap">
+  <header class="page-head"><div><div class="kicker" id="kicker"></div><h1 class="title" id="title"></h1></div><span class="badge" id="badge"></span></header>
+  <section class="tiers" id="tiers">
+    <button class="tiers-toggle" id="tiersToggle" aria-expanded="true"><span class="tiers-head" id="tiersHead"></span><span class="tiers-hint" id="tiersHint"></span></button>
+    <div class="tiers-grid" id="tiersGrid"></div>
+  </section>
+  <section id="viewTree">
+    <div class="toolbar">
+      <div class="progress"><span id="progressText"></span><span class="bar"><span id="progressFill"></span></span><span class="nodecount" id="nodeCount"></span></div>
+      <div class="spacer"></div>
+      <button class="btn" id="btnAll"></button><button class="btn" id="btnSubs"></button><button class="btn" id="btnPath"></button><button class="btn" id="btnReset"></button>
+    </div>
+    <div class="layout">
+      <div class="tree" id="tree"></div>
+      <aside class="inspector" id="inspector"></aside>
+    </div>
+  </section>
+  <section id="viewLive" hidden>
+    <div class="live"><div><div class="crumbs" id="crumbs"></div><div class="live-card" id="liveCard"></div></div><aside class="summary" id="summary"></aside></div>
+  </section>
+  <div class="foot" id="foot"></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+
+// Content for the 6-gate advisor decision tree. zh + en.
+const TIERS = {
+  zh: { head:"核心操作化定義：主流 AI AGENT 三層權限預設（3-TIER PERMISSION PRESETS）", items:[
+    {tag:"TIER 01 · 嚴格限制", name:"Sometimes deny（部分拒絕／限制）", desc:"預設阻擋高風險或敏感操作，僅放行低風險動作。"},
+    {tag:"TIER 02 · 出廠預設", name:"Ask me for approval（執行前詢問授權）", desc:"存取機密資料、檔案或外部呼叫前，須由使用者逐次確認。"},
+    {tag:"TIER 03 · 重度常態", name:"Full access（完全自主權限）", desc:"無需逐次確認，AI Agent 可直接讀寫檔案、呼叫工具並執行任務。"}]},
+  en: { head:"OPERATIONAL DEFINITION: 3-TIER AI AGENT PERMISSION PRESETS", items:[
+    {tag:"TIER 01 · RESTRICTIVE", name:"Sometimes deny", desc:"Blocks high-risk or sensitive operations by default; permits only low-risk actions."},
+    {tag:"TIER 02 · FACTORY DEFAULT", name:"Ask me for approval", desc:"Pauses before accessing confidential data, local files, or external tools to require explicit user confirmation."},
+    {tag:"TIER 03 · HEAVY-USER NORM", name:"Full access", desc:"Grants autonomous end-to-end execution across files, tools, and accounts without per-step prompts."}]}
+};
+
+const GATES = [
+{
+  id:"G1", src:"v3",
+  zh:{ kicker:"GATE 1 · 核心研究問題與不顯著結果可行性",
+    q:"「老師，您是否同意我們鎖定『銀行登入密碼、身分證字號、金融／健康紀錄』為機密資料刺激，對比『雲端 Tool-Calling（Grok／ChatGPT／Claude）、本機 OS／MCP（Claude Code／Codex）、垂直銀行 Agent』搭配上述三層權限預設，並接受使用意願呈統計不顯著（NO, p > .05）作為成立的論文貢獻？」",
+    yes:"YES → 鎖定 IV、Agent 分類與三層權限預設，進入 GATE 2",
+    yesNote:"教授同意：鎖定機密資料刺激、三類 AI Agent 與三層權限預設，並接受使用意願不顯著（NO, p > .05）可作為成立的論文貢獻。",
+    push:"「如果不顯著，這篇論文的貢獻在哪裡？」",
+    reply:"「我們預期知覺資訊敏感度對使用意願的負面影響有限；若不顯著，代表使用者即使知道資料敏感仍願意使用，這本身就是對既有隱私文獻的補充。同時我們把『授權程度』放進模型，看使用者是否改用調降權限來因應。」",
+    action:"鎖定 IV（機密資料刺激）、三類 AI Agent 與三層權限預設；在研究貢獻段落寫明「不顯著結果亦可成立」。",
+    no:{ kicker:"立即轉向（量表設計前）",
+      q:"「老師，如果您認為使用意願不顯著不足以作為貢獻，您希望我們把主要依變數改成『授權程度』，還是加入知覺風險或信任作為中介來解釋？」",
+      bullets:["請教授明確指定單一 IV 類別與單一 AI Agent 類型。","將 DV 轉為「權限降級行為」（Full access → Ask me → Deny），或改以調和 YES / NO 文獻之調節條件為核心假設。"],
+      push:"「那你原本的研究問題要怎麼改寫？」",
+      reply:"「我們會依老師指定的方向改寫研究問題，並在下次面談前交出修改後的研究問題與模型草圖。」" },
+    A:{ title:"授權程度／權限調降作為主依變數",
+      desc:"將主要依變數由「使用意願」轉為「授權程度」，以權限降級行為（Full access → Ask me → Deny）作為可觀察的結果。",
+      script:"「老師，那我們把主要依變數改為授權程度，觀察使用者在面對機密資料時是否會把權限從 Full access 調降到 Ask me 或 Deny，這樣可以嗎？」",
+      align:"與摘要一致：摘要已將「授權程度」納入模型，並預期知覺資訊敏感度對授權程度的負向影響較為明顯。",
+      l3:{ q:"「老師，若以授權程度作為主要依變數，原本的使用意願要保留為次要依變數，還是完全移除？」",
+        impact:"模型的主要結果變數改為授權程度；使用意願可保留為次要依變數，或移出模型。",
+        deliver:"修改研究問題與假設；授權程度的操作化定義與量表題項；下次面談帶修改後的模型圖。",
+        push:"「授權程度要怎麼量？」",
+        reply:"「我們會以三層權限預設（Sometimes deny／Ask me for approval／Full access）設計情境題，請受訪者選擇願意授予 AI Agent 的權限層級。」" } },
+    B:{ title:"加入知覺風險／信任作為核心中介",
+      desc:"保留使用意願為依變數，加入知覺風險或信任作為中介，解釋為何機密資料不一定降低使用意願。",
+      script:"「老師，如果保留使用意願，我們是否可以加入知覺風險或信任作為中介變數，來解釋敏感度與使用意願之間的關係？」",
+      align:"文獻定位：用來調和「機密資料會降低使用意願（YES）」與「不會（NO）」兩類文獻的調節／中介條件。",
+      l3:{ q:"「老師，中介變數您建議用知覺風險還是信任？兩者都放會不會讓模型太複雜？」",
+        impact:"模型新增一條中介路徑：知覺資訊敏感度 → 知覺風險／信任 → 使用意願；需補中介效果檢定。",
+        deliver:"補上中介變數的文獻與量表來源；更新模型圖與假設；確認 PLS-SEM 的中介效果分析方式。",
+        push:"「中介變數的量表從哪裡來？」",
+        reply:"「我們會從既有的知覺風險與信任量表中挑選已驗證的題項，翻譯並做專家效度後再使用。」" } } },
+  en:{ kicker:"GATE 1 · CORE RESEARCH QUESTION & NULL-RESULT VIABILITY",
+    q:"“Do you approve locking banking passwords, national IDs, and financial/health records as our confidential-data stimuli—comparing Cloud Tool-Calling (Grok, ChatGPT, Claude), Local OS/MCP (Claude Code, Codex), and Vertical Banking Agents across the 3-tier permission presets—and explicitly accepting a non-significant usage-intention result (NO, p > .05) as a valid thesis contribution?”",
+    yes:"YES → LOCK IV, AGENT TAXONOMY & 3-TIER PRESETS, PROCEED TO GATE 2",
+    yesNote:"Advisor approves: lock the confidential-data stimuli, the three AI Agent types and the 3-tier presets, and accept a non-significant intention result (NO, p > .05) as a valid contribution.",
+    push:"“If the result is non-significant, where is the contribution?”",
+    reply:"“We expect perceived information sensitivity to have only a limited negative effect on intention to use. A non-significant result would mean people still intend to use AI agents even when they see the data as sensitive, which adds to the privacy literature. We also include level of authorization to see whether users respond by lowering permissions instead.”",
+    action:"Lock the IV (confidential-data stimuli), the three AI Agent types and the 3-tier presets; state in the contribution section that a non-significant result can still stand.",
+    no:{ kicker:"IMMEDIATE PIVOT BEFORE SURVEY DESIGN",
+      q:"“If you feel a non-significant intention result is not enough of a contribution, would you prefer that we make level of authorization the main dependent variable, or add perceived risk or trust as a mediator to explain the relationship?”",
+      bullets:["Lock a single confidential-data class & Agent architecture.","Pivot DV to permission-tier downgrade (Full access → Ask me → Deny), or a boundary condition reconciling YES vs. NO literature."],
+      lead:"Advisor designates exact IV class, Agent archetype, and DV pivot:",
+      push:"“Then how would you rewrite your research question?”",
+      reply:"“We will rewrite the research question in the direction you specify, and bring the revised question and a model sketch to the next meeting.”" },
+    A:{ title:"Level of authorization / permission downgrade as primary DV",
+      desc:"Shift the main dependent variable from intention to use to level of authorization, observed as permission downgrade (Full access → Ask me → Deny).",
+      script:"“Then may we make level of authorization the main dependent variable, and observe whether users lower the permission from Full access to Ask me or Deny when confidential data is involved?”",
+      align:"Consistent with the abstract: it already includes level of authorization and expects perceived information sensitivity to have a stronger negative effect on it.",
+      l3:{ q:"“If level of authorization becomes the main dependent variable, should intention to use stay as a secondary dependent variable, or be removed entirely?”",
+        impact:"The main outcome becomes level of authorization; intention to use can remain as a secondary DV or leave the model.",
+        deliver:"Revise the research question and hypotheses; operational definition and items for level of authorization; bring the revised model diagram next time.",
+        push:"“How will you measure level of authorization?”",
+        reply:"“We will design vignette items around the 3-tier presets (Sometimes deny / Ask me for approval / Full access) and ask respondents which permission level they would grant the AI agent.”" } },
+    B:{ title:"Add perceived risk / trust as core mediator",
+      desc:"Keep intention to use as the DV and add perceived risk or trust as a mediator explaining why confidential data may not reduce intention.",
+      script:"“If we keep intention to use, may we add perceived risk or trust as a mediating variable to explain the relationship between sensitivity and intention?”",
+      align:"Literature positioning: a mediating / boundary condition reconciling the YES literature (confidential data lowers intention) and the NO literature.",
+      l3:{ q:"“For the mediator, would you recommend perceived risk or trust? Would including both make the model too complex?”",
+        impact:"Adds a mediation path: perceived information sensitivity → perceived risk / trust → intention to use; requires a mediation test.",
+        deliver:"Add literature and scale sources for the mediator; update the model diagram and hypotheses; confirm the PLS-SEM mediation procedure.",
+        push:"“Where will the mediator scale come from?”",
+        reply:"“We will select validated items from existing perceived-risk and trust scales, translate them, and check expert validity before use.”" } } }
+},
+{
+  id:"G2", src:"abstract",
+  zh:{ kicker:"GATE 2 · 理論模型定位——TAM 核心構念與授權程度角色",
+    q:"「以科技接受模型（TAM）為基礎，加入知覺資訊敏感度與授權程度時，您建議保留完整的知覺有用性（PU）與知覺易用性（PEOU），並將『授權程度』設為第二個依變數（DV），還是改為中介變數？」",
+    yes:"YES → 保留完整 TAM（PU、PEOU），授權程度作為第二個依變數或明確的中介變數，進入 GATE 3",
+    yesNote:"教授同意保留完整 TAM 的 PU 與 PEOU，並確認授權程度在模型中的角色（第二個依變數或中介變數）。",
+    push:"「授權程度到底是結果，還是影響使用意願的中間過程？」",
+    reply:"「摘要目前同時納入使用意願與授權程度。若老師認為授權程度是使用者的另一種反應結果，我們把它設為第二個依變數；若認為使用者先調整權限、再決定是否使用，我們把它設為中介變數。想請老師確認哪一種定位較合適。」",
+    action:"在模型圖上標明授權程度的角色（第二 DV 或中介），並列出 PU、PEOU、知覺資訊敏感度、使用意願、授權程度的假設路徑。",
+    no:{ kicker:"精簡模型或改換理論框架",
+      q:"「老師，如果完整的 TAM 加上兩個新構念太複雜，您建議精簡 TAM 的路徑，還是改用隱私計算理論或 UTAUT 作為框架？」",
+      bullets:["摘要目前寫「以科技接受模型（TAM）為基礎，加入了知覺敏感度與授權程度」，但未說明 PU／PEOU 是否保留，以及授權程度是依變數還是中介變數。"],
+      push:"「模型裡到底有幾個構念？」",
+      reply:"「我們會把構念數量控制在老師建議的範圍內，並在下次面談交出精簡後的模型圖。」" },
+    A:{ title:"精簡 TAM 路徑",
+      desc:"聚焦於「知覺資訊敏感度 → 信任／知覺有用性 → 使用意願與授權程度」，移除對研究問題幫助較小的路徑。",
+      script:"「老師，那我們精簡成『知覺資訊敏感度 → 信任／知覺有用性 → 使用意願與授權程度』這條主路徑，可以嗎？」",
+      align:"回應教授先前「做太多、看不懂」的意見：單一模型、路徑更少。",
+      l3:{ q:"「老師，精簡之後，知覺易用性（PEOU）要保留還是移除？」",
+        impact:"構念與假設數量減少；需說明移除的構念為何不影響研究問題。",
+        deliver:"精簡後的模型圖與假設清單；一段說明為何移除該構念。",
+        push:"「拿掉 PEOU 還算 TAM 嗎？」",
+        reply:"「我們會說明本研究以 TAM 為基礎，保留與研究問題直接相關的知覺有用性路徑，並在文獻中交代精簡的理由。」" } },
+    B:{ title:"改用隱私計算理論／UTAUT",
+      desc:"以隱私計算理論描述「知覺利益」與「知覺隱私風險／敏感度」之間的權衡，或以 UTAUT 作為替代框架。",
+      script:"「老師，如果 TAM 不適合處理機密資料的疑慮，我們是否改用隱私計算理論，從知覺利益與知覺隱私風險的權衡來解釋？」",
+      align:"隱私計算理論直接處理「利益 vs. 隱私風險」的取捨，與機密資料情境相近。",
+      l3:{ q:"「老師，若改用隱私計算理論，TAM 的知覺有用性是否可以當作『知覺利益』保留下來？」",
+        impact:"理論框架更換；文獻回顧、構念定義與假設需重寫。",
+        deliver:"新框架的文獻整理；改寫後的模型圖與假設；說明與原 TAM 的差異。",
+        push:"「換框架的話，之前的文獻還能用嗎？」",
+        reply:"「TAM 與隱私文獻的整理仍可保留在背景章節，我們會補上隱私計算理論的核心文獻並重新推導假設。」" } } },
+  en:{ kicker:"GATE 2 · THEORETICAL MODEL — TAM CONSTRUCTS & ROLE OF AUTHORIZATION",
+    q:"“Building on the Technology Acceptance Model (TAM) and adding perceived information sensitivity and level of authorization, do you recommend keeping the full perceived usefulness (PU) and perceived ease of use (PEOU) constructs, and setting ‘level of authorization’ as a second dependent variable (DV), or treating it as a mediating variable instead?”",
+    yes:"YES → KEEP FULL TAM (PU, PEOU); LEVEL OF AUTHORIZATION AS SECOND DV OR EXPLICIT MEDIATOR; PROCEED TO GATE 3",
+    yesNote:"Advisor agrees to keep the full TAM constructs PU and PEOU, and confirms the role of level of authorization (second DV or mediator).",
+    push:"“Is level of authorization an outcome, or an intermediate step that shapes intention?”",
+    reply:"“The abstract currently includes both intention to use and level of authorization. If you see authorization as another outcome of the user's response, we will set it as a second DV; if users first adjust permissions and then decide whether to use the agent, we will set it as a mediator. Which positioning do you think fits better?”",
+    action:"Mark the role of level of authorization (second DV or mediator) on the model diagram, and list the hypothesized paths among PU, PEOU, perceived information sensitivity, intention to use, and level of authorization.",
+    no:{ kicker:"SIMPLIFY THE MODEL OR SWITCH FRAMEWORK",
+      q:"“If the full TAM plus two new constructs is too complex, would you recommend simplifying the TAM paths, or switching to Privacy Calculus or UTAUT as the framework?”",
+      bullets:["The abstract says the study is “based on the Technology Acceptance Model (TAM)” and adds perceived sensitivity and level of authorization, but does not say whether PU/PEOU are kept, or whether level of authorization is a DV or a mediator."],
+      push:"“How many constructs are in the model exactly?”",
+      reply:"“We will keep the number of constructs within the range you recommend, and bring a simplified model diagram to the next meeting.”" },
+    A:{ title:"Parsimonious TAM paths",
+      desc:"Focus on “perceived information sensitivity → trust / perceived usefulness → intention to use & level of authorization”, dropping paths that add little to the research question.",
+      script:"“Then may we simplify to the main path ‘perceived information sensitivity → trust / perceived usefulness → intention to use and level of authorization’?”",
+      align:"Responds to the advisor's earlier comment that the design did too much and was hard to follow: one model, fewer paths.",
+      l3:{ q:"“After simplifying, should perceived ease of use (PEOU) be kept or removed?”",
+        impact:"Fewer constructs and hypotheses; explain why removing a construct does not affect the research question.",
+        deliver:"Simplified model diagram and hypothesis list; a short justification for any removed construct.",
+        push:"“Is it still TAM without PEOU?”",
+        reply:"“We will explain that the study is based on TAM and keeps the perceived usefulness path that is directly tied to the research question, and give the reason for simplifying in the literature review.”" } },
+    B:{ title:"Switch to Privacy Calculus / UTAUT",
+      desc:"Use Privacy Calculus to frame the trade-off between perceived benefit and perceived privacy risk / sensitivity, or UTAUT as an alternative framework.",
+      script:"“If TAM is not well suited to concerns about confidential data, should we switch to Privacy Calculus and explain the trade-off between perceived benefit and perceived privacy risk?”",
+      align:"Privacy Calculus directly addresses the benefit vs. privacy-risk trade-off, which is close to the confidential-data setting.",
+      l3:{ q:"“If we switch to Privacy Calculus, can perceived usefulness from TAM be kept as the ‘perceived benefit’?”",
+        impact:"The theoretical framework changes; the literature review, construct definitions and hypotheses must be rewritten.",
+        deliver:"Literature notes for the new framework; rewritten model diagram and hypotheses; a note on differences from the original TAM.",
+        push:"“If you switch frameworks, is the earlier literature still usable?”",
+        reply:"“The TAM and privacy literature can stay in the background chapter; we will add the core Privacy Calculus literature and re-derive the hypotheses.”" } } }
+},
+{
+  id:"G3", src:"v3",
+  zh:{ kicker:"GATE 3 · 情境範圍鎖定——單一銀行情境（WANG 2026 STUDY 1）",
+    q:"「承接第一題，老師是否同意我們先只以 Wang (May 2026) Study 1 的『單一銀行情境』承載上述銀行憑證、身分證字號與三層權限預設，暫不新增第二個領域（如健康紀錄）或複雜結構模型？」",
+    yes:"YES → 鎖定 Wang (2026) Study 1 單一銀行基準，進入 GATE 4",
+    yesNote:"教授同意先只用 Wang (May 2026) Study 1 的單一銀行情境，暫不新增第二個領域或複雜結構模型。摘要的研究情境亦為「銀行 APP 的 AI 代理」。",
+    push:"「只有一個情境，結果能推論到其他情境嗎？」",
+    reply:"「我們會在研究限制中說明單一情境的推論範圍，並把其他領域列為未來研究方向。」",
+    action:"撰寫單一銀行 App 情境描述（含銀行憑證、身分證字號與三層權限預設），作為問卷的情境材料。",
+    no:{ kicker:"明定擴張規格（撰寫問卷前）",
+      q:"「老師，如果需要第二個情境，您希望比較『高敏感 vs. 低敏感』的不同 App，還是比較『銀行 vs. 健康』兩個高敏感領域？」",
+      bullets:["增設第二個對照情境領域（銀行＋健康紀錄），或","增設跨架構因子實驗組（雲端 vs. 本機 MCP vs. 垂直銀行）。"],
+      push:"「加了情境，樣本數夠嗎？」",
+      reply:"「我們會依情境數量重新估算每個情境所需的樣本數，並在下次面談提出。」" },
+    A:{ title:"高敏感 vs. 低敏感雙情境對照（銀行 App vs. 購物／旅遊 App）",
+      desc:"以銀行 App（高敏感）對照購物或旅遊 App（低敏感），直接檢驗敏感程度的差異。",
+      script:"「老師，那我們加入一個低敏感的購物或旅遊 App 情境，和銀行 App 做高敏感與低敏感的對照，可以嗎？」",
+      align:"可直接檢驗摘要中的核心問題：資訊敏感程度是否影響使用意願與授權程度。",
+      l3:{ q:"「老師，高低敏感的對照要用受試者間設計（每人只看一個情境），還是受試者內設計？」",
+        impact:"新增情境操弄；樣本需分配到兩個情境，或每位受訪者回答兩個情境。",
+        deliver:"撰寫低敏感情境描述；設計敏感度操弄檢核題；重新估算樣本數。",
+        push:"「怎麼確認受訪者真的覺得兩個情境敏感度不同？」",
+        reply:"「我們會加入敏感度操弄檢核題，請受訪者評估該情境資料的敏感程度。」" } },
+    B:{ title:"雙高敏感領域比較（銀行 App vs. 醫療／健康 App）",
+      desc:"比較銀行與醫療／健康兩個高敏感領域，檢驗不同類型機密資料的差異。",
+      script:"「老師，那我們加入醫療／健康 App 情境，比較金融與健康兩類機密資料，可以嗎？」",
+      align:"對應 v3 原案的「增設第二個對照情境領域（銀行＋健康紀錄）」。",
+      l3:{ q:"「老師，兩個都是高敏感領域，您預期金融和健康資料的結果會有差別嗎？要不要把它寫成假設？」",
+        impact:"新增領域比較；需決定是否提出領域差異的假設。",
+        deliver:"撰寫健康 App 情境描述；決定領域差異是否列為假設；重新估算樣本數。",
+        push:"「健康資料和金融資料的差別在哪裡？」",
+        reply:"「我們會在文獻中整理兩類資料在敏感性與使用情境上的差異，再決定是否提出領域差異假設。」" } } },
+  en:{ kicker:"GATE 3 · SCENARIO SCOPE — SINGLE BANKING SCENARIO (WANG 2026 STUDY 1)",
+    q:"“Building on Gate 1, do you approve mapping these banking credentials, national ID PII, and 3-tier permission presets strictly into Wang (May 2026) Study 1’s single banking scenario—without adding a second domain (e.g., health records) or complex structural model expansion?”",
+    yes:"YES → LOCK STUDY 1 BANKING ANCHOR, PROCEED TO GATE 4",
+    yesNote:"Advisor agrees to use only Wang (May 2026) Study 1's single banking scenario for now, without a second domain or complex structural model. The abstract's setting is also “an AI agent in a banking app”.",
+    push:"“With only one scenario, can the results generalize to other settings?”",
+    reply:"“We will state the scope of generalization for a single scenario in the limitations, and list other domains as future research.”",
+    action:"Write the single banking-app scenario (banking credentials, national ID, and the 3-tier presets) as the vignette material for the questionnaire.",
+    no:{ kicker:"MANDATORY SCENARIO / FACTORIAL SPEC NOW",
+      q:"“If a second scenario is needed, would you prefer comparing a high-sensitivity vs. low-sensitivity app, or comparing two high-sensitivity domains, banking vs. health?”",
+      lead:"Advisor specifies scope expansion before instrument build:",
+      bullets:["Add a second contrasting stimulus domain (e.g., health records alongside banking), OR","Add a cross-archetype factorial arm (Cloud vs. Local MCP vs. Banking)."],
+      push:"“If you add scenarios, is the sample large enough?”",
+      reply:"“We will re-estimate the sample needed per scenario based on the number of scenarios, and present it at the next meeting.”" },
+    A:{ title:"High- vs. low-sensitivity contrast (banking app vs. shopping/travel app)",
+      desc:"Contrast the banking app (high sensitivity) with a shopping or travel app (low sensitivity) to test the sensitivity difference directly.",
+      script:"“Then may we add a low-sensitivity shopping or travel app scenario and contrast it with the banking app as high vs. low sensitivity?”",
+      align:"Directly tests the abstract's core question: whether information sensitivity affects intention to use and level of authorization.",
+      l3:{ q:"“For the high/low sensitivity contrast, should we use a between-subjects design (one scenario per person) or a within-subjects design?”",
+        impact:"Adds a scenario manipulation; respondents are split across two scenarios, or each respondent answers both.",
+        deliver:"Write the low-sensitivity scenario; design a sensitivity manipulation check; re-estimate sample size.",
+        push:"“How will you confirm respondents really see the two scenarios as different in sensitivity?”",
+        reply:"“We will add a sensitivity manipulation-check item asking respondents to rate how sensitive the data in the scenario is.”" } },
+    B:{ title:"Two high-sensitivity domains (banking app vs. medical/health app)",
+      desc:"Compare two high-sensitivity domains, banking and medical/health, to test differences between types of confidential data.",
+      script:"“Then may we add a medical/health app scenario and compare financial and health confidential data?”",
+      align:"Matches the original v3 option “Add a second contrasting stimulus domain (e.g., health records alongside banking)”.",
+      l3:{ q:"“Since both domains are highly sensitive, do you expect financial and health data to differ? Should that be written as a hypothesis?”",
+        impact:"Adds a domain comparison; decide whether to hypothesize a domain difference.",
+        deliver:"Write the health-app scenario; decide whether a domain difference becomes a hypothesis; re-estimate sample size.",
+        push:"“What is the difference between health data and financial data?”",
+        reply:"“We will review how the two data types differ in sensitivity and usage context in the literature, then decide whether to hypothesize a domain difference.”" } } }
+},
+{
+  id:"G4", src:"abstract",
+  zh:{ kicker:"GATE 4 · 研究方法與控制變數——情境問卷＋PLS-SEM＋人口統計變數",
+    q:"「以情境式問卷搭配偏最小平方法結構方程模型（PLS-SEM）來驗證模型是否足夠？另外，年齡、職業與 AI 使用經驗建議只做樣本描述，還是放進模型當控制變數（Control Variables）或多群組分析（MGA）？」",
+    yes:"YES → 情境式問卷＋PLS-SEM；人口統計變數依教授意見只做樣本描述，或作為控制變數／MGA，進入 GATE 5",
+    yesNote:"教授同意以情境式問卷搭配 PLS-SEM。摘要目前寫：年齡、職業、AI 使用經驗僅用於描述樣本，不納入研究模型。",
+    push:"「為什麼不用共變異數基礎的 SEM（CB-SEM）？」",
+    reply:"「摘要規劃以 PLS-SEM 分析；我們會說明選擇理由，例如模型屬於探索性延伸、同時包含多個依變數。若老師建議改用其他方法，我們再調整。」",
+    action:"確認分析方法與人口統計變數的處理方式，寫入研究方法章節。",
+    no:{ kicker:"研究方法補強方向",
+      q:"「老師，如果情境問卷加 PLS-SEM 不夠，您建議改用情境實驗法直接操弄變數，還是先加入前導訪談來補強情境與題項？」",
+      bullets:["摘要目前寫「採用的是問卷調查法」，並以「最小平方法結構方程模型（PLS-SEM）」分析。"],
+      push:"「問卷能證明因果關係嗎？」",
+      reply:"「問卷只能檢驗關聯；若老師要求更強的因果證據，我們可以改用情境實驗法直接操弄敏感度與權限層級。」" },
+    A:{ title:"改採情境實驗法（受試者間 2×3 因子實驗）",
+      desc:"直接操弄敏感度 × 權限層級，提高因果推論強度。",
+      script:"「老師，那我們改用受試者間 2×3 因子實驗，直接操弄敏感度與三層權限預設，可以嗎？」",
+      align:"三層權限預設（Sometimes deny／Ask me for approval／Full access）可作為其中一個操弄因子。",
+      l3:{ q:"「老師，2×3 的兩個因子，您建議是敏感度高低 × 三層權限預設嗎？每個實驗組大約需要多少人？」",
+        impact:"研究設計改為實驗法；需要隨機分派、操弄檢核與各組樣本規劃。",
+        deliver:"實驗設計表（2×3 組別）；各組情境材料；操弄檢核題；各組樣本數規劃。",
+        push:"「實驗要怎麼隨機分派？」",
+        reply:"「我們會使用問卷平台的隨機分派功能，讓每位受訪者只看到一個實驗組的情境。」" } },
+    B:{ title:"混合研究法（問卷＋6–8 位前導訪談）",
+      desc:"先進行簡短的前導訪談，補強銀行情境與問卷題項。",
+      script:"「老師，那我們在問卷前先訪談 6–8 位使用者，確認銀行情境與題項的用詞，可以嗎？」",
+      align:"保留問卷與 PLS-SEM 作為主要方法，另以少量訪談補強情境與題項。",
+      l3:{ q:"「老師，前導訪談的對象您建議找一般民眾，還是有使用行動銀行經驗的人？」",
+        impact:"新增前導訪談階段；時程需預留訪談與整理時間。",
+        deliver:"訪談大綱；6–8 位受訪者招募；訪談摘要與題項修改對照表。",
+        push:"「訪談結果要怎麼用在問卷上？」",
+        reply:"「我們會整理受訪者對情境與題項用詞的意見，做成修改對照表，再修訂問卷。」" } } },
+  en:{ kicker:"GATE 4 · METHOD & CONTROLS — VIGNETTE SURVEY + PLS-SEM + DEMOGRAPHICS",
+    q:"“Is a vignette-based survey analyzed with partial least squares structural equation modeling (PLS-SEM) sufficient to test the model? Also, should age, occupation, and AI experience be used only to describe the sample, or be included in the model as control variables or in multi-group analysis (MGA)?”",
+    yes:"YES → VIGNETTE SURVEY + PLS-SEM; DEMOGRAPHICS DESCRIBE THE SAMPLE ONLY, OR SERVE AS CONTROLS / MGA PER ADVISOR; PROCEED TO GATE 5",
+    yesNote:"Advisor agrees to a vignette survey with PLS-SEM. The abstract currently says age, occupation, and experience with AI are used only to describe the sample and are not included in the research model.",
+    push:"“Why not covariance-based SEM (CB-SEM)?”",
+    reply:"“The abstract plans PLS-SEM. We will explain the choice, for example that the model is an exploratory extension with more than one dependent variable. If you recommend another method, we will adjust.”",
+    action:"Confirm the analysis method and how demographic variables are handled, and write them into the method chapter.",
+    no:{ kicker:"METHODOLOGICAL REINFORCEMENT",
+      q:"“If a vignette survey with PLS-SEM is not enough, would you recommend a vignette experiment that manipulates the variables directly, or adding preliminary interviews to strengthen the scenarios and items?”",
+      bullets:["The abstract currently says the study “adopts a questionnaire survey” and will be analyzed with “partial least squares structural equation modeling (PLS-SEM)”."],
+      push:"“Can a survey establish causality?”",
+      reply:"“A survey can only test associations; if you require stronger causal evidence, we can switch to a vignette experiment that manipulates sensitivity and permission tier directly.”" },
+    A:{ title:"Vignette experiment (between-subjects 2×3 factorial)",
+      desc:"Manipulate sensitivity × permission tier directly for stronger causal inference.",
+      script:"“Then may we switch to a between-subjects 2×3 factorial experiment that directly manipulates sensitivity and the 3-tier permission presets?”",
+      align:"The 3-tier presets (Sometimes deny / Ask me for approval / Full access) can serve as one manipulated factor.",
+      l3:{ q:"“For the 2×3 design, do you recommend sensitivity (high/low) × the 3-tier presets as the two factors? About how many participants would each cell need?”",
+        impact:"The design becomes an experiment; needs random assignment, manipulation checks and per-cell sample planning.",
+        deliver:"Experiment design table (2×3 cells); scenario material for each cell; manipulation-check items; per-cell sample plan.",
+        push:"“How will you assign participants randomly?”",
+        reply:"“We will use the survey platform's random assignment so each respondent sees only one experimental condition.”" } },
+    B:{ title:"Mixed methods (survey + 6–8 preliminary interviews)",
+      desc:"Run short preliminary interviews first to ground the banking scenarios and questionnaire items.",
+      script:"“Then may we interview 6–8 users before the survey to check the wording of the banking scenario and the items?”",
+      align:"Keeps the survey and PLS-SEM as the main method, with a small set of interviews to ground scenarios and items.",
+      l3:{ q:"“For the preliminary interviews, would you recommend members of the general public, or people who already use mobile banking?”",
+        impact:"Adds a preliminary interview stage; the timeline must allow time for interviews and write-up.",
+        deliver:"Interview guide; recruitment of 6–8 interviewees; interview summary and item-revision table.",
+        push:"“How will the interview results feed into the survey?”",
+        reply:"“We will summarize interviewees' comments on the scenario and item wording in a revision table, then revise the questionnaire.”" } } }
+},
+{
+  id:"G5", src:"v3",
+  zh:{ kicker:"GATE 5 · 抽樣母體與樣本規模——臺灣一般大眾",
+    q:"「承接前兩題，老師是否同意我們在前測前先鎖定『一般民眾情境問卷』作為抽樣母體（並接受一般民眾與重度 AI 使用者比例可能翻轉顯著性），直接進入明年 1–2 月前測？」",
+    yes:"YES → 鎖定臺灣一般大眾，目標有效樣本 N=250–300，進入 GATE 6",
+    yesNote:"教授同意鎖定一般民眾情境問卷作為抽樣母體。摘要的研究對象為「臺灣一般民眾，不限職業與背景」。",
+    push:"「一般民眾裡如果重度 AI 使用者很少，結果會不會被稀釋？」",
+    reply:"「我們會記錄 AI 使用經驗作為樣本描述，並檢查樣本中重度使用者的比例；若老師要求，也可以設定分層配額。」",
+    action:"鎖定臺灣一般大眾為抽樣母體，規劃目標有效樣本 N=250–300，並記錄年齡、職業與 AI 使用經驗作為樣本描述。",
+    no:{ kicker:"重訂分層配額（前測前）",
+      q:"「老師，如果一般大眾樣本不合適，您建議改用大專院校學生樣本，還是鎖定有使用行動銀行經驗的上班族？」",
+      bullets:["前測前設定分層抽樣配額：一般民眾 vs. 活躍雲端 Tool-Calling / 本機 MCP 使用者，確保跨權限比較具統計效度。"],
+      push:"「你的研究對象到底是誰？」",
+      reply:"「我們會依老師的建議重新界定研究對象，並說明這個族群和銀行 App AI 代理情境的關係。」" },
+    A:{ title:"大專院校學生／研究生樣本",
+      desc:"以大專院校學生或研究生為樣本，前測與施測較快，數位素養較高。",
+      script:"「老師，那我們改以大專院校學生或研究生為樣本，並在研究限制中說明推論範圍，可以嗎？」",
+      align:"範圍說明：學生樣本的年齡與職業分布較窄，需在研究限制中交代。",
+      l3:{ q:"「老師，如果用學生樣本，研究限制中要怎麼說明推論到一般民眾的範圍？」",
+        impact:"抽樣母體改變；研究限制需說明學生樣本的推論範圍。",
+        deliver:"更新研究對象定義與抽樣方式；撰寫學生樣本的研究限制。",
+        push:"「學生真的會用銀行 App 的 AI 代理嗎？」",
+        reply:"「我們會在問卷中詢問受訪者的行動銀行與 AI 工具使用經驗，並在樣本描述中報告。」" } },
+    B:{ title:"行動銀行既有使用者／上班族",
+      desc:"鎖定有使用行動銀行經驗的人或上班族，對金融機密資料情境有較佳的外部效度。",
+      script:"「老師，那我們鎖定有使用行動銀行經驗的上班族，讓金融機密資料的情境更貼近實際使用者，可以嗎？」",
+      align:"銀行 App 情境與行動銀行使用者的實際經驗較接近。",
+      l3:{ q:"「老師，要用什麼條件篩選『行動銀行既有使用者』？例如最近三個月內有使用？」",
+        impact:"需要篩選題與招募管道；可觸及的樣本數可能較少。",
+        deliver:"篩選題設計；招募管道規劃；重新估算可達樣本數。",
+        push:"「這樣找得到足夠的樣本嗎？」",
+        reply:"「我們會先確認招募管道與預計可回收的樣本數，再和老師確認目標樣本數。」" } } },
+  en:{ kicker:"GATE 5 · SAMPLING FRAME & SAMPLE SIZE — GENERAL PUBLIC IN TAIWAN",
+    q:"“Building on Gates 1–2, do you approve locking a general-public vignette sampling frame before pilot testing in Jan–Feb 2027, recognizing that the mix of general public versus active AI Agent users can flip statistical significance?”",
+    yes:"YES → LOCK THE GENERAL PUBLIC IN TAIWAN, TARGET VALID SAMPLE N=250–300; PROCEED TO GATE 6",
+    yesNote:"Advisor agrees to lock the general-public vignette as the sampling frame. The abstract's participants are “members of the general public in Taiwan, regardless of occupation or background”.",
+    push:"“If heavy AI users are rare in the general public, will the effect be diluted?”",
+    reply:"“We will record AI experience as a sample descriptor and check the share of heavy users; if you require it, we can also set stratified quotas.”",
+    action:"Lock the general public in Taiwan as the sampling frame, plan a target valid sample of N=250–300, and record age, occupation and AI experience as sample descriptors.",
+    no:{ kicker:"REDEFINE SAMPLING FRAME & QUOTAS BEFORE PILOT",
+      q:"“If a general-public sample is not suitable, would you recommend a university student sample, or targeting office workers who already use mobile banking?”",
+      lead:"Establish stratified quotas before pilot launch:",
+      bullets:["Stratify general public vs. active Cloud Tool-Calling / Local MCP Agent users so cross-agent permission comparisons remain empirically valid."],
+      push:"“Who exactly is your target population?”",
+      reply:"“We will redefine the target population as you suggest, and explain how that group relates to the banking-app AI agent scenario.”" },
+    A:{ title:"University student / graduate student sample",
+      desc:"Sample university or graduate students: faster pilot and data collection, higher digital literacy.",
+      script:"“Then may we switch to a university or graduate student sample, and state the scope of generalization in the limitations?”",
+      align:"Scope note: a student sample has a narrower age and occupation range, which should be stated in the limitations.",
+      l3:{ q:"“If we use a student sample, how should the limitations describe generalizing to the general public?”",
+        impact:"The sampling frame changes; the limitations must state the scope of generalization from a student sample.",
+        deliver:"Update the population definition and sampling method; write the limitation for a student sample.",
+        push:"“Do students actually use AI agents in banking apps?”",
+        reply:"“We will ask respondents about their mobile-banking and AI-tool experience and report it in the sample description.”" } },
+    B:{ title:"Existing mobile-banking users / office workers",
+      desc:"Target people who already use mobile banking, or office workers, for stronger external validity in the financial confidential-data scenario.",
+      script:"“Then may we target office workers who already use mobile banking, so the financial confidential-data scenario is closer to actual users?”",
+      align:"The banking-app scenario is closer to the real experience of mobile-banking users.",
+      l3:{ q:"“What criterion should define an ‘existing mobile-banking user’? For example, use within the last three months?”",
+        impact:"Needs screening items and recruitment channels; the reachable sample may be smaller.",
+        deliver:"Screening-item design; recruitment-channel plan; re-estimate the reachable sample.",
+        push:"“Can you find enough respondents this way?”",
+        reply:"“We will first confirm recruitment channels and the expected number of responses, then confirm the target sample size with you.”" } } }
+},
+{
+  id:"G6", src:"new",
+  zh:{ kicker:"GATE 6 · 下一階段時程與前測交付物",
+    q:"「若以上五項方向先定案，我們規劃 1 月完成問卷量表改編與專家效度、2 月完成前測（N≈30–50），下學期初正式施測，這個節奏可以嗎？」",
+    yes:"YES → 鎖定時程：1 月問卷量表改編與專家效度、2 月前測（N≈30–50）、下學期初正式施測",
+    yesNote:"教授同意此時程。v3 原案亦寫「立即啟動 2027/01–02 前測（Pilot Test）」。",
+    push:"「專家效度要找誰？」",
+    reply:"「我們會列出擬邀請的專家名單與審查重點，先給老師確認。」",
+    action:"依時程排出 1 月問卷改編與專家效度、2 月前測（N≈30–50）、下學期初正式施測的工作清單。",
+    no:{ kicker:"調整研究時程與前置交付",
+      q:"「老師，如果這個時程太快，您希望我們先完成文獻回顧與假設推導，還是先做小型前導訪談再決定題項？」",
+      bullets:["v3 原案：YES → 鎖定問卷量表，立即啟動 2027/01–02 前測（Pilot Test）。"],
+      push:"「那前測要延到什麼時候？」",
+      reply:"「我們會依老師指定的前置工作重新排時程，並在下次面談提出修正後的時程表。」" },
+    A:{ title:"先補文獻回顧與假設推導",
+      desc:"在動問卷題項之前，先交出完整的文獻回顧與假設推導。",
+      script:"「老師，那我們先完成文獻回顧與假設推導，確認後再開始改編問卷題項，可以嗎？」",
+      align:"先把研究問題、模型與假設定案，再進入量表設計。",
+      l3:{ q:"「老師，文獻回顧與假設推導希望我們在下次面談前完成，還是可以分兩次討論？」",
+        impact:"問卷改編延後；下一次交付改為文獻回顧與假設推導。",
+        deliver:"文獻回顧草稿；假設推導與假設清單；修正後的時程表。",
+        push:"「假設要推導到什麼程度？」",
+        reply:"「我們會為每一條假設寫出文獻依據與推論過程，整理成假設清單給老師確認。」" } },
+    B:{ title:"先做小型前導訪談再定題項",
+      desc:"先進行 5–8 位小型前導訪談，確認三層權限預設的題項用詞。",
+      script:"「老師，那我們先做 5–8 位小型前導訪談，確認三層權限預設的題項用詞，再進入問卷改編，可以嗎？」",
+      align:"用來確認 Sometimes deny／Ask me for approval／Full access 三層權限的描述是否讓一般民眾看得懂。",
+      l3:{ q:"「老師，前導訪談是否以確認三層權限預設的用詞為主，還是也要一起確認銀行情境的描述？」",
+        impact:"新增前導訪談；問卷改編與前測時程順延。",
+        deliver:"訪談大綱；5–8 位受訪者；三層權限用詞的修改對照表；修正後的時程表。",
+        push:"「一般民眾看得懂 Full access 嗎？」",
+        reply:"「我們會在訪談中測試不同的中文描述，選出受訪者最容易理解的說法。」" } } },
+  en:{ kicker:"GATE 6 · NEXT-STAGE TIMELINE & PILOT DELIVERABLES",
+    q:"“If the five directions above are settled first, we plan to finish adapting the questionnaire and expert validity review in January, complete the pilot test (N≈30–50) in February, and run the formal survey at the start of next semester. Is this pace acceptable?”",
+    yes:"YES → LOCK TIMELINE: JANUARY QUESTIONNAIRE ADAPTATION & EXPERT VALIDITY, FEBRUARY PILOT (N≈30–50), FORMAL SURVEY AT START OF NEXT SEMESTER",
+    yesNote:"Advisor agrees to this timeline. The original v3 plan also says “launch pilot test (Jan–Feb 2027)”.",
+    push:"“Who will be the expert reviewers?”",
+    reply:"“We will list the experts we plan to invite and the review focus, and confirm the list with you first.”",
+    action:"Lay out the work list: January questionnaire adaptation and expert validity, February pilot (N≈30–50), formal survey at the start of next semester.",
+    no:{ kicker:"ADJUST MILESTONE SEQUENCE",
+      q:"“If this timeline is too fast, would you prefer that we first complete the literature review and hypothesis development, or run small preliminary interviews before fixing the items?”",
+      bullets:["Original v3 plan: YES → Lock questionnaire instrument & launch pilot test (Jan–Feb 2027)."],
+      push:"“Then when would the pilot move to?”",
+      reply:"“We will reschedule around the preliminary work you specify, and bring a revised timeline to the next meeting.”" },
+    A:{ title:"Literature review & hypotheses first",
+      desc:"Deliver the full literature review and hypothesis development before touching questionnaire items.",
+      script:"“Then may we first complete the literature review and hypothesis development, and start adapting questionnaire items after you confirm them?”",
+      align:"Settle the research question, model and hypotheses before instrument design.",
+      l3:{ q:"“Would you like the literature review and hypotheses finished before the next meeting, or discussed over two meetings?”",
+        impact:"Questionnaire adaptation is postponed; the next deliverable becomes the literature review and hypotheses.",
+        deliver:"Literature review draft; hypothesis development and hypothesis list; revised timeline.",
+        push:"“How far should the hypotheses be developed?”",
+        reply:"“For each hypothesis we will write the literature basis and the reasoning, and compile them into a hypothesis list for your review.”" } },
+    B:{ title:"Mini pilot interviews before fixing items",
+      desc:"Run 5–8 small preliminary interviews to check the wording of the 3-tier permission items.",
+      script:"“Then may we first run 5–8 small preliminary interviews to check the wording of the 3-tier permission items before adapting the questionnaire?”",
+      align:"Checks whether general respondents understand the descriptions of Sometimes deny / Ask me for approval / Full access.",
+      l3:{ q:"“Should the preliminary interviews focus on the wording of the 3-tier presets, or also check the description of the banking scenario?”",
+        impact:"Adds preliminary interviews; questionnaire adaptation and the pilot move later.",
+        deliver:"Interview guide; 5–8 interviewees; revision table for the 3-tier wording; revised timeline.",
+        push:"“Will the general public understand ‘Full access’?”",
+        reply:"“We will test different Chinese descriptions in the interviews and choose the wording respondents understand most easily.”" } } }
+}
+];
+
+const FINAL = {
+  zh:{ kicker:"最終綠燈 · 六關決策完成", title:"下次面談前準備清單",
+    items:["整理六關決策與教授的修正意見，寫成一頁會議紀錄。","依決策更新研究問題、模型圖與假設。","若情境、方法或樣本有調整，更新情境描述、研究方法與抽樣規劃。","依 Gate 6 確認的時程，準備下一階段交付物。"],
+    pending:"尚有關卡未完成：完成全部六關後，這裡會產生完整的下次面談準備清單。" },
+  en:{ kicker:"FINAL GREENLIGHT · ALL SIX GATES DECIDED", title:"Checklist for the next meeting",
+    items:["Summarize the six gate decisions and the advisor's revisions in a one-page meeting record.","Update the research question, model diagram and hypotheses to match the decisions.","If scenario, method or sample changed, update the scenario description, method and sampling plan.","Prepare the next-stage deliverables according to the timeline confirmed at Gate 6."],
+    pending:"Some gates are not decided yet: once all six gates are decided, the full checklist for the next meeting appears here." }
+};
+
+
+
+const UI = {
+zh:{
+  kicker:"會前內部決策樹 · 關鍵阻斷關卡（可直接照唸向教授提問）",
+  title:"量表設計前須拍板的六道決策關卡與 NO 後續分支",
+  badge:"內部備案 · 教授討論前準備",
+  modeTree:"互動樹狀圖", modeLive:"會議實戰模式",
+  collapse:"收合", expand:"展開",
+  progress:"已決定", progressOf:"/ 6 關", nodes:"可點擊節點",
+  expandAll:"展開全部", collapseSubs:"收合子分支", pathOnly:"只看目前路徑", reset:"重設路徑",
+  yes:"YES", no:"NO",
+  copy:"複製提問", copied:"已複製", copyFail:"無法自動複製，請手動選取文字",
+  qLabel:"明確提問（可直接向教授確認）：",
+  followQ:"NO 後的追問（可直接向教授確認）：",
+  verifyQ:"確認追問（可直接向教授確認）：",
+  locked:"待前一關完成", current:"目前關卡", passed:"已通過 · YES", pivoted:"NO · 已記錄修正", noPending:"NO · 待選修正方向",
+  subHead:"NO 後續決策",
+  branchA:"A", branchB:"B",
+  continueNext:"帶著此修正繼續下一關 → GATE ",
+  continueFinal:"帶著此修正完成六關 → 最終綠燈",
+  continued:"已帶著修正進入下一關",
+  pickBranch:"請選擇教授傾向的修正方向（A 或 B）",
+  inspector:"節點詳情",
+  push:"教授可能追問", reply:"建議回應話術", action:"下一步／交付物",
+  script:"建議說法", align:"與摘要／原案的關係", impact:"模型／設計影響", deliver:"受影響的交付物",
+  origNo:"原決策樹（v3）NO 後行動",
+  yesOutcome:"YES 後的結果",
+  chooseYes:"選擇 YES", chooseNo:"選擇 NO", chooseA:"選擇 A", chooseB:"選擇 B",
+  selectHint:"點選左側任一節點，這裡會顯示該節點的提問、教授可能追問與下一步。",
+  finalKicker:"最終綠燈",
+  crumbs:"決策路徑",
+  back:"← 上一步", restart:"重新開始",
+  nextTitle:"教授回答後的下一步",
+  nextPending:"請先照唸上方提問，待教授回答後點選 YES 或 NO。",
+  liveNoHint:"教授回答 NO：請照唸下方追問，再依教授的回答選擇 A 或 B。",
+  sumTitle:"會議結論摘要", copyMd:"複製 Markdown 紀錄", copiedMd:"Markdown 紀錄已複製",
+  mdTitle:"教授面談決策紀錄",
+  notReached:"未進行", unanswered:"尚未回答",
+  statusLabel:"目前狀態：",
+  stDone:"六道關卡皆已決定，可整理下次面談準備清單。",
+  stAt:"進行中 — 目前在 GATE ",
+  mdAnswer:"教授回答", mdFollow:"NO 後追問", mdPivot:"修正方向", mdLevel3:"確認追問與影響", mdOutcome:"結果／下一步",
+  foot:"六道決策關卡；每關回答 NO 後，會展開追問節點、A／B 修正方向與第三層確認節點，並可帶著修正繼續下一關。",
+  yesSub:"教授同意", noSub:"教授不同意",
+  step:"步驟",
+  recorded:"已記錄",
+},
+en:{
+  kicker:"INTERNAL ADVISOR-PREP DECISION TREE · EXPLICIT GATING QUESTIONS",
+  title:"Six Decision Gates Before Instrument Design, with Follow-up Branches After NO",
+  badge:"INTERNAL PREP DIAGRAM",
+  modeTree:"Interactive Tree View", modeLive:"Live Meeting Step-by-Step",
+  collapse:"Collapse", expand:"Expand",
+  progress:"Decided", progressOf:"/ 6 gates", nodes:"clickable nodes",
+  expandAll:"Expand all", collapseSubs:"Collapse sub-branches", pathOnly:"Current path only", reset:"Reset path",
+  yes:"YES", no:"NO",
+  copy:"Copy question", copied:"Copied", copyFail:"Could not copy automatically — please select the text",
+  qLabel:"EXPLICIT QUESTION FOR ADVISOR:",
+  followQ:"FOLLOW-UP QUESTION AFTER NO:",
+  verifyQ:"VERIFICATION QUESTION:",
+  locked:"Awaiting previous gate", current:"Current gate", passed:"Passed · YES", pivoted:"NO · revision recorded", noPending:"NO · choose a revision",
+  subHead:"FOLLOW-UP DECISION AFTER NO",
+  branchA:"A", branchB:"B",
+  continueNext:"Continue with this revision → GATE ",
+  continueFinal:"Finish all six gates with this revision → Final greenlight",
+  continued:"Continued to the next gate with this revision",
+  pickBranch:"Choose the revision direction the advisor prefers (A or B)",
+  inspector:"Node Details",
+  push:"Likely advisor follow-up", reply:"Suggested reply", action:"Next step / deliverable",
+  script:"Suggested wording", align:"Relation to the abstract / original plan", impact:"Model / design impact", deliver:"Deliverables affected",
+  origNo:"Original decision tree (v3): action after NO",
+  yesOutcome:"Outcome after YES",
+  chooseYes:"Choose YES", chooseNo:"Choose NO", chooseA:"Choose A", chooseB:"Choose B",
+  selectHint:"Click any node on the left to see its question, likely advisor follow-ups, and next step here.",
+  finalKicker:"FINAL GREENLIGHT",
+  crumbs:"Decision path",
+  back:"← Back", restart:"Start over",
+  nextTitle:"Next step after the advisor answers",
+  nextPending:"Read the question above aloud, then select YES or NO once the advisor answers.",
+  liveNoHint:"Advisor answered NO: read the follow-up question below aloud, then choose A or B based on the advisor's answer.",
+  sumTitle:"Meeting Outcome Summary", copyMd:"Copy Markdown record", copiedMd:"Markdown record copied",
+  mdTitle:"Advisor Meeting Decision Record",
+  notReached:"Not reached", unanswered:"Not answered yet",
+  statusLabel:"Status: ",
+  stDone:"All six gates are decided — prepare the checklist for the next meeting.",
+  stAt:"In progress — currently at GATE ",
+  mdAnswer:"Advisor answer", mdFollow:"Follow-up after NO", mdPivot:"Revision", mdLevel3:"Verification & impact", mdOutcome:"Outcome / next step",
+  foot:"Six decision gates. After NO at any gate, a follow-up node, revision options A/B, and a level-3 verification node open, and the meeting can continue to the next gate with the revision recorded.",
+  yesSub:"Advisor approves", noSub:"Advisor declines",
+  step:"Step",
+  recorded:"Recorded",
+}};
+
+const S = { lang:"zh", mode:"tree", view:"all", tiersOpen:true, tierSel:null, sel:"G1",
+  g:[0,1,2,3,4,5].map(()=>({ans:null, sub:null, cont:false})), live:{k:0, stage:"gate"} };
+try { const sv=JSON.parse(localStorage.getItem("dtAdvisorPrep6")||"null"); if(sv){ if(sv.lang==="en") S.lang="en"; if(Array.isArray(sv.g)&&sv.g.length===6) S.g=sv.g.map(x=>({ans:x.ans==="yes"||x.ans==="no"?x.ans:null, sub:x.sub==="A"||x.sub==="B"?x.sub:null, cont:!!x.cont})); } } catch(e){}
+function persist(){ try{ localStorage.setItem("dtAdvisorPrep6", JSON.stringify({lang:S.lang, g:S.g})); }catch(e){} }
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const L = () => UI[S.lang];
+const G = k => GATES[k][S.lang];
+
+function reached(k){ if(k===0) return true; const p=S.g[k-1]; return p.ans==="yes" || (p.ans==="no" && p.cont); }
+function decided(k){ const g=S.g[k]; return g.ans==="yes" || (g.ans==="no" && !!g.sub && g.cont); }
+function decidedCount(){ let n=0; for(let k=0;k<6;k++) if(decided(k)) n++; return n; }
+function currentGate(){ for(let k=0;k<6;k++){ if(!reached(k)) return k-1>=0?k-1:0; if(!decided(k) && !(k===5 && S.g[5].ans==="yes")) return k; } return 5; }
+function allDone(){ for(let k=0;k<6;k++){ if(S.g[k].ans==="yes") continue; if(S.g[k].ans==="no" && S.g[k].sub && (S.g[k].cont || k===5)) continue; return false; } return true; }
+function gateDone(k){ const g=S.g[k]; return g.ans==="yes" || (g.ans==="no" && !!g.sub && (g.cont || k===5)); }
+
+function clearAfter(k){ for(let j=k+1;j<6;j++) S.g[j]={ans:null, sub:null, cont:false}; }
+function setAns(k, v){ if(!reached(k)) return; const g=S.g[k]; if(g.ans!==v){ g.ans=v; g.sub=null; g.cont=false; clearAfter(k);} persist(); }
+function setSub(k, s){ if(!reached(k) || S.g[k].ans!=="no") return; if(S.g[k].sub!==s){ S.g[k].sub=s; } persist(); }
+function doContinue(k){ const g=S.g[k]; if(g.ans!=="no" || !g.sub) return; g.cont=true; persist(); }
+function resetAll(){ S.g=S.g.map(()=>({ans:null, sub:null, cont:false})); S.sel="G1"; S.live={k:0, stage:"gate"}; persist(); }
+
+/* node ids: G1..G6, 1N..6N, 1N-A, 1N-A1, ..., FINAL */
+function parseId(id){
+  if(id==="FINAL") return {type:"final"};
+  let m;
+  if((m=/^G(\d)$/.exec(id))) return {type:"gate", k:+m[1]-1};
+  if((m=/^(\d)N$/.exec(id))) return {type:"sub", k:+m[1]-1};
+  if((m=/^(\d)N-([AB])(1?)$/.exec(id))) return {type:m[3]?"l3":"branch", k:+m[1]-1, b:m[2]};
+  return {type:"gate", k:0};
+}
+
+let toastT;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),1800); }
+function copyText(text, okMsg, btn){
+  function fallback(){
+    let ok=false;
+    const handler=e=>{ try{ e.clipboardData.setData("text/plain", text); e.preventDefault(); ok=true; }catch(err){} };
+    document.addEventListener("copy", handler);
+    try{ document.execCommand("copy"); }catch(e){}
+    document.removeEventListener("copy", handler);
+    if(!ok){
+      const ta=document.createElement("textarea"); ta.value=text; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.top="0"; ta.style.opacity="0"; document.body.appendChild(ta);
+      ta.focus(); ta.select(); try{ ok=document.execCommand("copy"); }catch(e){}
+      document.body.removeChild(ta);
+    }
+    return ok;
+  }
+  function done(ok){ if(ok){ toast(okMsg); if(btn && btn.classList.contains("copy")){ const old=btn.textContent; btn.textContent=L().copied; btn.classList.add("done"); setTimeout(()=>{ btn.textContent=old; btn.classList.remove("done"); },1500);} } else toast(L().copyFail); }
+  if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(()=>done(true), ()=>done(fallback())); }
+  else done(fallback());
+}
+
+function qbox(label, text, key){
+  return '<div class="qbox"><div class="q-head"><span class="q-label">'+esc(label)+'</span><button class="copy" data-copytext="'+esc(text)+'">'+esc(L().copy)+'</button></div><div class="question">'+esc(text)+'</div></div>';
+}
+function bullets(arr){ return '<ul class="bl">'+arr.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'; }
+
+/* ---------- chrome ---------- */
+function renderChrome(){
+  const l=L();
+  document.documentElement.lang = S.lang==="zh" ? "zh-Hant" : "en";
+  document.title = l.title;
+  $("brandK").textContent=l.kicker; $("brandT").textContent=l.title;
+  $("kicker").textContent=l.kicker; $("title").textContent=l.title; $("badge").textContent=l.badge;
+  $("modeTree").textContent=l.modeTree; $("modeLive").textContent=l.modeLive;
+  $("modeTree").setAttribute("aria-selected", S.mode==="tree"); $("modeLive").setAttribute("aria-selected", S.mode==="live");
+  $("langZh").setAttribute("aria-pressed", S.lang==="zh"); $("langEn").setAttribute("aria-pressed", S.lang==="en");
+  const t=TIERS[S.lang];
+  $("tiersHead").textContent=t.head;
+  $("tiersHint").textContent=S.tiersOpen?l.collapse:l.expand;
+  $("tiers").classList.toggle("collapsed", !S.tiersOpen);
+  $("tiersToggle").setAttribute("aria-expanded", S.tiersOpen);
+  $("tiersGrid").innerHTML=t.items.map((x,i)=>'<button class="tier'+(S.tierSel===i?' sel':'')+'" data-tier="'+i+'" aria-pressed="'+(S.tierSel===i)+'"><div class="tier-tag '+x.cls+'">'+esc(x.tag)+'</div><div class="tier-name '+x.cls+'">'+esc(x.name)+'</div><div class="tier-desc">'+esc(x.desc)+'</div></button>').join("");
+  const dc=(()=>{let n=0;for(let k=0;k<6;k++) if(gateDone(k)) n++; return n;})();
+  $("progressText").textContent=l.progress+" "+dc+" "+l.progressOf;
+  $("progressFill").style.width=(dc/6*100)+"%";
+  $("btnAll").textContent=l.expandAll; $("btnAll").setAttribute("aria-pressed", S.view==="all");
+  $("btnSubs").textContent=l.collapseSubs; $("btnSubs").setAttribute("aria-pressed", S.view==="subs");
+  $("btnPath").textContent=l.pathOnly; $("btnPath").setAttribute("aria-pressed", S.view==="path");
+  $("btnReset").textContent=l.reset;
+  $("foot").textContent=l.foot;
+  $("viewTree").hidden = S.mode!=="tree";
+  $("viewLive").hidden = S.mode!=="live";
+}
+
+function gateStatus(k){
+  const l=L(), g=S.g[k];
+  if(!reached(k)) return ["locked", l.locked];
+  if(g.ans==="yes") return ["passed", l.passed];
+  if(g.ans==="no") return g.sub ? ["pivoted", l.pivoted] : ["stopped", l.noPending];
+  return currentGate()===k ? ["current", l.current] : ["pending", ""];
+}
+
+/* ---------- tree ---------- */
+function renderTree(){
+  const l=L(); let html="";
+  for(let k=0;k<6;k++){
+    const g=G(k), st=S.g[k], r=reached(k);
+    const [cls, label]=gateStatus(k);
+    const hideGate = S.view==="path" && !r;
+    if(hideGate) continue;
+    const showNo = st.ans==="no" && r;
+    const noSideVisible = S.view==="all" || S.view==="subs" || showNo;
+    const branchesVisible = showNo && (S.view!=="subs" || true) && (S.view!=="path" || true);
+    const previewAll = S.view==="all";
+    const showBranches = (showNo || previewAll) && S.view!=="subs";
+    html += '<div class="grow'+(r?'':' locked')+'" data-grow="'+k+'">';
+    // gate card
+    html += '<div class="node gate '+cls+(S.sel==="G"+(k+1)?' selected':'')+'" data-node="G'+(k+1)+'" id="node-G'+(k+1)+'" tabindex="0" role="button">'+
+      '<div class="node-top"><span class="badge-id">GATE '+(k+1)+'</span>'+(label?'<span class="state '+cls+'">'+esc(label)+'</span>':'')+'</div>'+
+      '<div class="node-kicker">'+esc(g.kicker.replace(/^GATE \d · /,""))+'</div>'+
+      '<div class="node-q">'+esc(g.q)+'</div>'+
+      '<div class="answers">'+
+        '<button class="ans yes'+(st.ans==="yes"?' on':'')+'" data-ans="yes" data-k="'+k+'"'+(r?'':' disabled')+' aria-pressed="'+(st.ans==="yes")+'">YES</button>'+
+        '<button class="ans no'+(st.ans==="no"?' on':'')+'" data-ans="no" data-k="'+k+'"'+(r?'':' disabled')+' aria-pressed="'+(st.ans==="no")+'">NO</button>'+
+        '<button class="copy small" data-copytext="'+esc(g.q)+'">'+esc(l.copy)+'</button>'+
+      '</div>'+
+      (st.ans==="yes"?'<div class="yes-note">'+esc(g.yes)+'</div>':'')+
+    '</div>';
+    // NO side
+    html += '<div class="noside'+(showNo?' active':'')+(noSideVisible?'':' ghost')+'">';
+    if(noSideVisible){
+      const nid=(k+1)+"N";
+      html += '<div class="hconn'+(showNo?' active':'')+'"><span class="pill-no'+(showNo?' active':'')+'">NO</span></div>';
+      html += '<div class="no-stack">';
+      html += '<div class="node sub'+(showNo?' active':' preview')+(S.sel===nid?' selected':'')+'" data-node="'+nid+'" id="node-'+nid+'" tabindex="0" role="button">'+
+        '<div class="node-top"><span class="badge-id no">'+nid+'</span><span class="sub-kicker">'+esc(g.no.kicker)+'</span></div>'+
+        '<div class="mini-label">'+esc(l.followQ)+'</div>'+
+        '<div class="node-q small">'+esc(g.no.q)+'</div>'+
+        (showNo && !st.sub ? '<div class="hint">'+esc(l.pickBranch)+'</div>' : '')+
+      '</div>';
+      if((showNo || previewAll) && S.view!=="subs"){
+        html += '<div class="branches">';
+        ["A","B"].forEach(b=>{
+          const br=g[b], bid=nid+"-"+b, lid=bid+"1";
+          const chosen = st.sub===b, other = st.sub && st.sub!==b;
+          const showL3 = chosen || S.view==="all";
+          html += '<div class="branch-col'+(other && S.view==="path"?' hidden':'')+(other?' dim':'')+'">'+
+            '<div class="vconn'+(chosen?' active':'')+'"></div>'+
+            '<div class="node branch'+(chosen?' active':'')+(S.sel===bid?' selected':'')+'" data-node="'+bid+'" id="node-'+bid+'" tabindex="0" role="button">'+
+              '<div class="node-top"><span class="badge-id br">'+bid+'</span></div>'+
+              '<div class="branch-title">'+esc(br.title)+'</div>'+
+              '<div class="branch-desc">'+esc(br.desc)+'</div>'+
+              '<button class="pick'+(chosen?' on':'')+'" data-sub="'+b+'" data-k="'+k+'">'+(chosen?'✓ ':'')+esc(b==="A"?l.chooseA:l.chooseB)+'</button>'+
+            '</div>';
+          if(showL3 && !(S.view==="path" && !chosen)){
+            html += '<div class="vconn'+(chosen?' active':'')+'"></div>'+
+              '<div class="node l3'+(chosen?' active':'')+(S.sel===lid?' selected':'')+'" data-node="'+lid+'" id="node-'+lid+'" tabindex="0" role="button">'+
+                '<div class="node-top"><span class="badge-id l3">'+lid+'</span><span class="mini-label">'+esc(l.verifyQ)+'</span></div>'+
+                '<div class="node-q small">'+esc(br.l3.q)+'</div>'+
+                '<div class="l3-impact"><b>'+esc(l.impact)+'：</b>'+esc(br.l3.impact)+'</div>'+
+              '</div>';
+          }
+          html += '</div>';
+        });
+        html += '</div>';
+        if(st.sub){
+          const txt = k<5 ? l.continueNext+(k+2) : l.continueFinal;
+          html += '<div class="cont-row"><button class="btn primary cont" data-cont="'+k+'"'+(st.cont?' disabled':'')+'>'+(st.cont?'✓ '+esc(l.continued):esc(txt))+'</button></div>';
+        }
+      } else if (S.view==="subs"){
+        html += '<div class="branches compact">'+["A","B"].map(b=>'<button class="chip-branch'+(st.sub===b?' on':'')+'" data-node="'+nid+"-"+b+'" data-sub="'+b+'" data-k="'+k+'">'+nid+"-"+b+' · '+esc(g[b].title)+'</button>').join("")+'</div>';
+        if(st.sub){ const txt = k<5 ? l.continueNext+(k+2) : l.continueFinal; html += '<div class="cont-row"><button class="btn primary cont" data-cont="'+k+'"'+(st.cont?' disabled':'')+'>'+(st.cont?'✓ '+esc(l.continued):esc(txt))+'</button></div>'; }
+      }
+      html += '</div>';
+    }
+    html += '</div></div>';
+    // vertical connector to next
+    if(k<5){
+      const passed = st.ans==="yes" || (st.ans==="no" && st.cont);
+      const nextHidden = S.view==="path" && !reached(k+1);
+      if(!nextHidden){
+        const lab = st.ans==="yes" ? g.yes : (st.ans==="no" && st.cont ? (S.lang==="zh"?"NO → "+(k+1)+"N-"+(st.sub||"")+" → 帶著修正進入 GATE "+(k+2):"NO → "+(k+1)+"N-"+(st.sub||"")+" → continue with revision to GATE "+(k+2)) : "YES → GATE "+(k+2));
+        html += '<div class="down'+(passed?' active':'')+'"><span class="vline"></span><span class="down-label'+(passed?' active':'')+'">'+esc(lab)+'</span></div>';
+      }
+    } else {
+      const done = gateDone(5);
+      if(!(S.view==="path" && !done)){
+        html += '<div class="down'+(done?' active':'')+'"><span class="vline"></span></div>';
+        const F=FINAL[S.lang];
+        html += '<div class="grow final-row"><div class="node final'+(allDone()?' active':'')+(S.sel==="FINAL"?' selected':'')+'" data-node="FINAL" id="node-FINAL" tabindex="0" role="button">'+
+          '<div class="node-top"><span class="badge-id final">'+esc(l.finalKicker)+'</span></div>'+
+          '<div class="branch-title">'+esc(F.title)+'</div>'+
+          (allDone()? bullets(F.items) : '<div class="hint">'+esc(F.pending)+'</div>')+
+          '</div><div class="noside"></div></div>';
+      }
+    }
+  }
+  $("tree").innerHTML=html;
+  const count=document.querySelectorAll("#tree .node").length;
+  $("nodeCount").textContent = count+" "+l.nodes;
+}
+
+/* ---------- inspector ---------- */
+function renderInspector(){
+  const l=L(); const p=parseId(S.sel); let h='<div class="insp-head"><span class="insp-title">'+esc(l.inspector)+'</span></div>';
+  const block=(lab, txt)=> txt ? '<div class="ib"><div class="ib-l">'+esc(lab)+'</div><div class="ib-t">'+esc(txt)+'</div></div>' : '';
+  if(p.type==="final"){
+    const F=FINAL[S.lang];
+    h += '<div class="node-top"><span class="badge-id final">'+esc(l.finalKicker)+'</span></div><div class="insp-h">'+esc(F.title)+'</div>';
+    h += allDone()? bullets(F.items) : '<div class="hint">'+esc(F.pending)+'</div>';
+    h += '<div class="ib"><div class="ib-l">'+esc(l.sumTitle)+'</div>'+summaryListHTML()+'</div>';
+    $("inspector").innerHTML=h; return;
+  }
+  const k=p.k, g=G(k), st=S.g[k], r=reached(k);
+  const yesNoBtns = '<div class="insp-actions"><button class="ans yes'+(st.ans==="yes"?' on':'')+'" data-ans="yes" data-k="'+k+'"'+(r?'':' disabled')+'>YES</button><button class="ans no'+(st.ans==="no"?' on':'')+'" data-ans="no" data-k="'+k+'"'+(r?'':' disabled')+'>NO</button></div>';
+  if(p.type==="gate"){
+    h += '<div class="node-top"><span class="badge-id">GATE '+(k+1)+'</span><span class="state '+gateStatus(k)[0]+'">'+esc(gateStatus(k)[1])+'</span></div>';
+    h += '<div class="insp-h">'+esc(g.kicker)+'</div>';
+    h += qbox(l.qLabel, g.q);
+    h += yesNoBtns;
+    h += block(l.yesOutcome, g.yes);
+    h += block(l.push, g.push)+block(l.reply, g.reply)+block(l.action, g.action);
+  } else if(p.type==="sub"){
+    const nid=(k+1)+"N";
+    h += '<div class="node-top"><span class="badge-id no">'+nid+'</span><span class="sub-kicker">'+esc(g.no.kicker)+'</span></div>';
+    h += qbox(l.followQ, g.no.q);
+    if(g.no.lead) h += '<div class="ib-t lead">'+esc(g.no.lead)+'</div>';
+    h += '<div class="ib"><div class="ib-l">'+esc(g.src==="v3"?l.origNo:l.action)+'</div>'+bullets(g.no.bullets)+'</div>';
+    h += block(l.push, g.no.push)+block(l.reply, g.no.reply);
+    h += '<div class="insp-actions"><button class="pick'+(st.sub==="A"?' on':'')+'" data-sub="A" data-k="'+k+'"'+(st.ans==="no"&&r?'':' disabled')+'>'+nid+'-A · '+esc(g.A.title)+'</button><button class="pick'+(st.sub==="B"?' on':'')+'" data-sub="B" data-k="'+k+'"'+(st.ans==="no"&&r?'':' disabled')+'>'+nid+'-B · '+esc(g.B.title)+'</button></div>';
+  } else {
+    const br=g[p.b], bid=(k+1)+"N-"+p.b, lid=bid+"1";
+    const canPick = st.ans==="no" && r;
+    h += '<div class="node-top"><span class="badge-id '+(p.type==="l3"?'l3':'br')+'">'+(p.type==="l3"?lid:bid)+'</span></div>';
+    h += '<div class="insp-h">'+esc(br.title)+'</div>';
+    if(p.type==="branch"){
+      h += block(l.action, br.desc);
+      h += block(l.script, br.script);
+      h += block(l.align, br.align);
+    } else {
+      h += qbox(l.verifyQ, br.l3.q);
+      h += block(l.impact, br.l3.impact)+block(l.deliver, br.l3.deliver);
+      h += block(l.push, br.l3.push)+block(l.reply, br.l3.reply);
+    }
+    h += '<div class="insp-actions"><button class="pick'+(st.sub===p.b?' on':'')+'" data-sub="'+p.b+'" data-k="'+k+'"'+(canPick?'':' disabled')+'>'+(st.sub===p.b?'✓ ':'')+esc(p.b==="A"?l.chooseA:l.chooseB)+'</button>';
+    if(st.sub===p.b){ const txt = k<5 ? l.continueNext+(k+2) : l.continueFinal; h += '<button class="btn primary" data-cont="'+k+'"'+(st.cont?' disabled':'')+'>'+(st.cont?'✓ '+esc(l.continued):esc(txt))+'</button>'; }
+    h += '</div>';
+  }
+  $("inspector").innerHTML=h;
+}
+
+/* ---------- summary ---------- */
+function summaryRows(){
+  const l=L(); const rows=[];
+  for(let k=0;k<6;k++){
+    const g=G(k), st=S.g[k], r=reached(k);
+    rows.push({k, g, st, r});
+  }
+  return rows;
+}
+function summaryListHTML(){
+  const l=L();
+  return '<ul class="sum-list">'+summaryRows().map(({k,g,st,r})=>{
+    const a = !r ? l.notReached : (st.ans? st.ans.toUpperCase() : l.unanswered);
+    let extra="";
+    if(r && st.ans==="yes") extra='<div class="sum-o">'+esc(g.yes)+'</div>';
+    if(r && st.ans==="no"){
+      extra='<div class="sum-o">'+esc(g.no.kicker)+'</div>';
+      if(st.sub) extra+='<div class="sum-o">'+(k+1)+'N-'+st.sub+' · '+esc(g[st.sub].title)+'</div><div class="sum-sub">'+(k+1)+'N-'+st.sub+'1 · '+esc(g[st.sub].l3.impact)+'</div>';
+    }
+    return '<li class="sum-item '+(r&&st.ans?st.ans:'')+'"><div class="sum-g">GATE '+(k+1)+' · '+esc(g.kicker.replace(/^GATE \d · /,""))+'<span class="sum-a '+(r&&st.ans?st.ans:'')+'">'+esc(a)+'</span></div>'+extra+'</li>';
+  }).join("")+'</ul><div class="sum-status">'+esc(statusText())+'</div>';
+}
+function statusText(){
+  const l=L();
+  if(allDone()) return l.statusLabel+l.stDone;
+  return l.statusLabel+l.stAt+(currentGate()+1);
+}
+function summaryMarkdown(){
+  const l=L(); const zh=S.lang==="zh"; const c=zh?"：":": ";
+  const out=["# "+l.mdTitle, "", "_"+l.title+"_", ""];
+  summaryRows().forEach(({k,g,st,r})=>{
+    out.push("## "+g.kicker);
+    out.push("- "+l.qLabel.replace(/[:：]$/,"")+c+g.q);
+    const a = !r ? l.notReached : (st.ans? st.ans.toUpperCase() : l.unanswered);
+    out.push("- "+l.mdAnswer+c+"**"+a+"**");
+    if(r && st.ans==="yes") out.push("- "+l.mdOutcome+c+g.yes);
+    if(r && st.ans==="no"){
+      out.push("- "+l.mdFollow+c+g.no.q);
+      if(st.sub){
+        const br=g[st.sub];
+        out.push("- "+l.mdPivot+c+(k+1)+"N-"+st.sub+" · "+br.title+" — "+br.desc);
+        out.push("- "+l.mdLevel3+c+(k+1)+"N-"+st.sub+"1 · "+br.l3.q);
+        out.push("  - "+l.impact+c+br.l3.impact);
+        out.push("  - "+l.deliver+c+br.l3.deliver);
+      }
+    }
+    out.push("");
+  });
+  if(allDone()){ const F=FINAL[S.lang]; out.push("## "+F.title); F.items.forEach(x=>out.push("- "+x)); out.push(""); }
+  out.push("**"+statusText()+"**");
+  return out.join("\n");
+}
+
+/* ---------- live ---------- */
+function liveStageFor(k){
+  const st=S.g[k];
+  if(st.ans==="no") return st.sub ? "l3" : "sub";
+  return "gate";
+}
+function renderLive(){
+  const l=L();
+  // clamp live gate to reachable
+  let k=S.live.k; while(k>0 && !reached(k)) k--; S.live.k=k;
+  let crumbs='<span class="crumb-label">'+esc(l.crumbs)+'</span>';
+  for(let j=0;j<6;j++){
+    const r=reached(j), st=S.g[j];
+    const tag = r && st.ans ? st.ans.toUpperCase()+(st.ans==="no"&&st.sub?" → "+(j+1)+"N-"+st.sub:"") : "";
+    crumbs += (j?'<span class="crumb-sep">›</span>':'')+'<button class="crumb'+(j===k?' cur':'')+'" data-live="'+j+'"'+(r?'':' disabled')+'>GATE '+(j+1)+(tag?'<span class="a '+st.ans+'">'+esc(tag)+'</span>':'')+'</button>';
+  }
+  if(allDone()) crumbs += '<span class="crumb-sep">›</span><button class="crumb'+(S.live.stage==="final"?' cur':'')+'" data-live="final">'+esc(l.finalKicker)+'</button>';
+  $("crumbs").innerHTML=crumbs;
+
+  let h="";
+  if(S.live.stage==="final" && allDone()){
+    const F=FINAL[S.lang];
+    h += '<div class="node-top"><span class="badge-id final">'+esc(l.finalKicker)+'</span></div><div class="insp-h">'+esc(F.title)+'</div>'+bullets(F.items);
+    h += '<div class="live-nav"><button class="btn" data-live="5">'+esc(l.back)+'</button><button class="btn" id="liveReset">'+esc(l.restart)+'</button></div>';
+  } else {
+    S.live.stage = S.live.stage==="final" ? "gate" : S.live.stage;
+    const g=G(k), st=S.g[k];
+    h += '<div class="node-top"><span class="badge-id">GATE '+(k+1)+'</span><span class="live-step">'+(k+1)+' / 6</span></div>';
+    h += '<div class="gate-kicker-live">'+esc(g.kicker)+'</div>';
+    h += qbox(l.qLabel, g.q);
+    h += '<div class="big"><button class="ans yes'+(st.ans==="yes"?' on':'')+'" data-ans="yes" data-k="'+k+'">YES<small>'+esc(l.yesSub)+'</small></button><button class="ans no'+(st.ans==="no"?' on':'')+'" data-ans="no" data-k="'+k+'">NO<small>'+esc(l.noSub)+'</small></button></div>';
+    if(!st.ans){
+      h += '<div class="next-card"><div class="nk">'+esc(l.nextTitle)+'</div><div>'+esc(l.nextPending)+'</div></div>';
+    } else if(st.ans==="yes"){
+      h += '<div class="next-card yes"><div class="nk">'+esc(l.nextTitle)+'</div><div class="nt">'+esc(g.yes)+'</div><div class="next-actions">'+(k<5?'<button class="btn primary" data-live="'+(k+1)+'">'+esc(l.modeLive? (S.lang==="zh"?"前往 GATE "+(k+2)+" →":"Go to GATE "+(k+2)+" →") : "")+'</button>':'<button class="btn primary" data-live="final">'+esc(l.finalKicker)+' →</button>')+'</div></div>';
+    } else {
+      const nid=(k+1)+"N";
+      h += '<div class="live-sub"><div class="node-top"><span class="badge-id no">'+nid+'</span><span class="sub-kicker">'+esc(g.no.kicker)+'</span></div>'+
+        qbox(l.followQ, g.no.q)+
+        '<div class="hint">'+esc(l.liveNoHint)+'</div>'+
+        '<div class="branch-pick">'+["A","B"].map(b=>'<button class="branch-btn'+(st.sub===b?' on':'')+'" data-sub="'+b+'" data-k="'+k+'"><span class="badge-id br">'+nid+'-'+b+'</span><span class="branch-title">'+esc(g[b].title)+'</span><span class="branch-desc">'+esc(g[b].desc)+'</span></button>').join("")+'</div>';
+      if(st.sub){
+        const br=g[st.sub], lid=nid+"-"+st.sub+"1";
+        h += '<div class="live-l3"><div class="node-top"><span class="badge-id l3">'+lid+'</span></div>'+
+          qbox(l.verifyQ, br.l3.q)+
+          '<div class="ib"><div class="ib-l">'+esc(l.impact)+'</div><div class="ib-t">'+esc(br.l3.impact)+'</div></div>'+
+          '<div class="ib"><div class="ib-l">'+esc(l.deliver)+'</div><div class="ib-t">'+esc(br.l3.deliver)+'</div></div>'+
+          '<div class="next-actions"><button class="btn primary" data-cont-live="'+k+'">'+esc(k<5? l.continueNext+(k+2) : l.continueFinal)+'</button></div></div>';
+      }
+      h += '</div>';
+    }
+    h += '<div class="live-nav">'+(k>0?'<button class="btn" data-live="'+(k-1)+'">'+esc(l.back)+'</button>':'')+'<button class="btn" id="liveReset">'+esc(l.restart)+'</button></div>';
+  }
+  $("liveCard").innerHTML=h;
+  $("summary").innerHTML='<div class="sum-head"><div class="sum-title">'+esc(l.sumTitle)+'</div><button class="copy" id="copyMd">'+esc(l.copyMd)+'</button></div>'+summaryListHTML();
+}
+
+function render(){ renderChrome(); renderTree(); renderInspector(); renderLive(); }
+
+function selectNode(id){
+  S.sel=id;
+  renderInspector();
+  document.querySelectorAll("#tree .node.selected").forEach(n=>n.classList.remove("selected"));
+  const el=document.getElementById("node-"+id); if(el) el.classList.add("selected");
+  if(window.innerWidth<=980){ const insp=$("inspector"); if(insp) insp.scrollIntoView({behavior:"smooth", block:"start"}); }
+}
+
+document.addEventListener("click", e=>{
+  const cp=e.target.closest("[data-copytext]");
+  if(cp){ copyText(cp.getAttribute("data-copytext"), L().copied, cp); e.stopPropagation(); return; }
+  if(e.target.closest("#copyMd")){ copyText(summaryMarkdown(), L().copiedMd, null); return; }
+  const t=e.target.closest("button,[data-node]"); if(!t) return;
+  if(t.dataset.mode){ S.mode=t.dataset.mode; if(S.mode==="live"){ S.live.k=currentGate(); S.live.stage="gate"; } render(); return; }
+  if(t.dataset.lang){ S.lang=t.dataset.lang; persist(); render(); return; }
+  if(t.id==="tiersToggle"){ S.tiersOpen=!S.tiersOpen; if(!S.tiersOpen) S.tierSel=null; render(); return; }
+  if(t.dataset.tier!==undefined){ const i=+t.dataset.tier; if(!S.tiersOpen){ S.tiersOpen=true; S.tierSel=i; } else S.tierSel=S.tierSel===i?null:i; render(); return; }
+  if(t.id==="btnAll"){ S.view="all"; render(); return; }
+  if(t.id==="btnSubs"){ S.view="subs"; render(); return; }
+  if(t.id==="btnPath"){ S.view="path"; render(); return; }
+  if(t.id==="btnReset" || t.id==="liveReset"){ resetAll(); render(); return; }
+  if(t.dataset.ans){ const k=+t.dataset.k; setAns(k, t.dataset.ans); S.sel = t.dataset.ans==="no" ? (k+1)+"N" : "G"+(k+1); if(S.mode==="live"){ S.live.k=k; S.live.stage="gate"; } render(); return; }
+  if(t.dataset.sub){ const k=+t.dataset.k; if(S.g[k].ans!=="no"){ if(reached(k)) setAns(k,"no"); } setSub(k, t.dataset.sub); S.sel=(k+1)+"N-"+t.dataset.sub+"1"; if(S.view==="subs") S.view="all"; render(); return; }
+  if(t.dataset.cont!==undefined){ const k=+t.dataset.cont; doContinue(k); if(k<5) S.sel="G"+(k+2); else S.sel="FINAL"; render(); if(k<5){ const el=document.getElementById("node-G"+(k+2)); if(el && S.mode==="tree") el.scrollIntoView({behavior:"smooth", block:"center"}); } return; }
+  if(t.dataset.contLive!==undefined){ const k=+t.dataset.contLive; doContinue(k); if(k<5){ S.live.k=k+1; S.live.stage="gate"; } else { S.live.stage="final"; } render(); window.scrollTo({top:0, behavior:"smooth"}); return; }
+  if(t.dataset.live!==undefined){ const v=t.dataset.live; if(v==="final"){ if(allDone()) S.live.stage="final"; } else { const j=+v; if(reached(j)){ S.live.k=j; S.live.stage="gate"; } } render(); return; }
+  const node=e.target.closest("[data-node]");
+  if(node){ selectNode(node.dataset.node); return; }
+});
+document.addEventListener("keydown", e=>{
+  if((e.key==="Enter"||e.key===" ") && e.target.matches && e.target.matches('[data-node]')){ e.preventDefault(); selectNode(e.target.dataset.node); }
+});
+
+render();
+window.__dt = { S, summaryMarkdown, nodeCount: ()=>document.querySelectorAll("#tree .node").length };
+
+
+</script>
+</body>
+</html>
